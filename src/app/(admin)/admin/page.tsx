@@ -2,13 +2,13 @@ import Link from "next/link";
 import { ADMIN_SECTIONS } from "@/features/content/data/admin";
 
 const SUMMARY_CARDS = [
-  { label: "Secciones con CRUD", value: "4" },
+  { label: "Secciones con CRUD", value: "5" },
   { label: "Estado del contenido", value: "Sin cambios" },
   { label: "Última actualización", value: "Sin registrar" },
-  { label: "Guardado", value: "Hero, Actividades, Asociarse y Novedades" },
+  { label: "Guardado", value: "Hero, Actividades, Asociarse, Novedades y Sitio" },
 ];
 
-const CRUD_SECTIONS = new Set(["hero", "activities", "membership", "news"]);
+const CRUD_SECTIONS = new Set(["hero", "activities", "membership", "news", "site"]);
 
 export default function AdminDashboardPage() {
   return (
@@ -21,8 +21,8 @@ export default function AdminDashboardPage() {
           Panel de contenido
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-          Hero, Actividades, Asociarse y Novedades permiten editar el contenido;
-          las demás secciones siguen en maquetación.
+          Hero, Actividades, Asociarse, Novedades y Sitio permiten editar el
+          contenido; Patrocinadores tiene su propio flujo.
         </p>
       </header>
 
@@ -32,11 +32,12 @@ export default function AdminDashboardPage() {
       >
         <div>
           <p className="text-sm font-bold">
-            Hero, Actividades, Asociarse y Novedades con CRUD — resto pendiente
+            Hero, Actividades, Asociarse, Novedades y Sitio con edición
           </p>
           <p className="mt-1 text-sm text-muted">
-            La edición de la portada, las actividades, la sección Asociarse y las
-            noticias ya está disponible; las demás secciones siguen en maquetación.
+            La edición de la portada, actividades, sección Asociarse, noticias y
+            configuración del sitio ya está disponible. Patrocinadores mantiene su
+            flujo propio.
           </p>
         </div>
         <span className="inline-flex w-fit items-center rounded-full bg-surface px-3 py-1 text-xs font-semibold text-muted">

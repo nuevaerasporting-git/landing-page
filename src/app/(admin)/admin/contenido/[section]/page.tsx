@@ -5,6 +5,7 @@ import { ActivitiesEditor } from "@/features/content/components/admin/activities
 import { HeroEditor } from "@/features/content/components/admin/hero-editor";
 import { MembershipEditor } from "@/features/content/components/admin/membership-editor";
 import { NewsEditor } from "@/features/content/components/admin/news-editor";
+import { SiteEditor } from "@/features/content/components/admin/site-editor";
 import {
   ADMIN_SECTIONS,
   getSectionFields,
@@ -79,6 +80,15 @@ async function SectionEditor({ params }: SectionEditorPageProps) {
       <div className="mx-auto w-full max-w-4xl space-y-8">
         {heading}
         <MembershipEditor />
+      </div>
+    );
+  }
+
+  if (section === "site") {
+    return (
+      <div className="mx-auto w-full max-w-4xl space-y-8">
+        {heading}
+        <SiteEditor />
       </div>
     );
   }

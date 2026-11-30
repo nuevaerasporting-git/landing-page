@@ -39,6 +39,10 @@ La portada se guarda en `site_configurations.sections.hero` para el dominio de `
 
 La sección Asociarse se guarda en `site_configurations.sections.membership`. La action de `src/features/content/actions/membership.ts` valida título, descripción, nota, CTA y bloques, delega en `services/membership.ts` y revalida `/` y `/admin/contenido/membership`. El editor permite editar los textos, el botón y los bloques informativos. La landing renderiza esos bloques debajo del texto principal. El formulario de WhatsApp mantiene el número actual y no persiste solicitudes. Faltan los guards de sesión y rol.
 
+### Configuración del sitio (edición)
+
+La configuración global se guarda en `site_configurations.sections.site`. La action de `src/features/content/actions/site.ts` valida metadatos, navegación, marca, header, menú móvil, footer y accesibilidad, delega en `services/site.ts` y revalida `/` con layout y `/admin/contenido/site`. El editor permite actualizar esos campos sin cambiar el esquema de datos. Faltan los guards de sesión y rol.
+
 ### Actividades (CRUD completo)
 
 El contenido se guarda en `site_configurations.sections` bajo la clave `activities`, en la fila de `SITE_DOMAIN ?? "localhost:3000"`. Las Server Actions viven en `src/features/content/actions/activities.ts` y delegan la lógica en `services/activities.ts`.

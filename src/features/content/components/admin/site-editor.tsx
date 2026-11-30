@@ -1,0 +1,17 @@
+import { getSiteSection } from "@/features/content/services/site";
+import { SiteEditorClient } from "./site-editor-client";
+
+export async function SiteEditor() {
+  // TODO(auth): validar requireRole(["admin", "editor"])
+  const section = await getSiteSection();
+
+  if (!section) {
+    return (
+      <div role="alert" className="rounded-lg border border-brand bg-white p-5 text-sm font-semibold text-brand">
+        No se pudo cargar la configuración del sitio. Intentá de nuevo más tarde.
+      </div>
+    );
+  }
+
+  return <SiteEditorClient section={section} />;
+}
