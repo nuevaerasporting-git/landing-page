@@ -35,6 +35,10 @@ La action de subida solo devuelve `path` y `publicUrl`. Cada CRUD es responsable
 
 La portada se guarda en `site_configurations.sections.hero` para el dominio de `SITE_DOMAIN ?? "localhost:3000"`. La action de `src/features/content/actions/hero.ts` valida los textos y los dos botones, delega en `services/hero.ts` y revalida `/` y `/admin/contenido/hero`. El editor permite cambiar bajada, título, énfasis, subtítulo, nota, botones y los textos del espacio de imagen pendiente. No hay subida de imagen: el modelo de `hero.media` solo define `label` y `detail`. Igual que el resto del panel, faltan los guards de sesión y rol.
 
+### Asociarse (edición)
+
+La sección Asociarse se guarda en `site_configurations.sections.membership`. La action de `src/features/content/actions/membership.ts` valida título, descripción, nota, CTA y bloques, delega en `services/membership.ts` y revalida `/` y `/admin/contenido/membership`. El editor permite editar los textos, el botón y los bloques informativos. La landing renderiza esos bloques debajo del texto principal. El formulario de WhatsApp mantiene el número actual y no persiste solicitudes. Faltan los guards de sesión y rol.
+
 ### Actividades (CRUD completo)
 
 El contenido se guarda en `site_configurations.sections` bajo la clave `activities`, en la fila de `SITE_DOMAIN ?? "localhost:3000"`. Las Server Actions viven en `src/features/content/actions/activities.ts` y delegan la lógica en `services/activities.ts`.

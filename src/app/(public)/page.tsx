@@ -7,6 +7,7 @@ import {
   ACTIVITIES,
   ACTIVITIES_CONTENT,
   HERO_CONTENT,
+  MEMBERSHIP_BLOCKS,
   MEMBERSHIP_CONTENT,
   NEWS_CONTENT,
   NEWS_PLACEHOLDERS,
@@ -27,6 +28,7 @@ export default async function HomePage() {
   const activitiesContent = content?.activities.content ?? ACTIVITIES_CONTENT;
   const activityItems = content?.activities.items ?? ACTIVITIES;
   const membershipContent = content?.membership.content ?? MEMBERSHIP_CONTENT;
+  const membershipBlocks = content?.membership.blocks ?? MEMBERSHIP_BLOCKS;
   const newsContent = content?.news.content ?? NEWS_CONTENT;
   const newsSlots = content?.news.slots ?? [...NEWS_PLACEHOLDERS];
   const newsItems = publicNews.ok ? publicNews.section.items : [];
@@ -36,7 +38,7 @@ export default async function HomePage() {
     <>
       <HeroSection content={hero} />
       <ActivitiesSection content={activitiesContent} items={activityItems} />
-      <MembershipSection content={membershipContent} />
+      <MembershipSection content={membershipContent} blocks={membershipBlocks} />
       <NewsSection content={newsContent} slots={newsSlots} items={newsItems} />
       <SponsorsSection content={sponsorsContent} sponsors={sponsors} />
     </>
