@@ -21,14 +21,16 @@ export async function isImageReferenced(
       .select("sections");
 
     if (error) {
-      console.warn(`[news] Could not check image references: ${error.message}`);
+      console.warn(
+        `[image-references] Could not check image references: ${error.message}`,
+      );
       return true;
     }
 
     const rows = (data ?? []) as SectionsRow[];
     return rows.some((row) => containsTarget(row.sections, targets));
   } catch {
-    console.warn("[news] Could not check image references");
+    console.warn("[image-references] Could not check image references");
     return true;
   }
 }

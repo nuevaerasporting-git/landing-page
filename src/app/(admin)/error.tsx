@@ -1,11 +1,17 @@
 "use client";
 
-export default function AdminError({
-  reset,
-}: {
-  error: Error & { digest?: string };
+import { useEffect } from "react";
+
+interface ErrorBoundaryProps {
+  error: unknown;
   reset: () => void;
-}) {
+}
+
+export default function AdminError({ error, reset }: ErrorBoundaryProps) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
   return (
     <div className="mx-auto w-full max-w-3xl" role="alert">
       <div className="rounded-lg border border-line bg-white p-6">
@@ -22,7 +28,7 @@ export default function AdminError({
         <button
           type="button"
           onClick={reset}
-          className="mt-5 inline-flex min-h-11 items-center rounded-md bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand/90"
+          className="mt-5 inline-flex min-h-11 items-center justify-center rounded-md bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           Reintentar
         </button>
