@@ -31,6 +31,10 @@ El bucket se crea con `supabase/media-bucket.sql` (público, límite de 5 MB y e
 
 La action de subida solo devuelve `path` y `publicUrl`. Cada CRUD es responsable de validar, persistir y resolver los borrados. Las claves válidas de sección son `hero`, `activities`, `membership`, `news`, `sponsors` y `site`; están definidas en un único lugar (`src/features/content/utils/section-keys.ts`).
 
+### Portada (edición)
+
+La portada se guarda en `site_configurations.sections.hero` para el dominio de `SITE_DOMAIN ?? "localhost:3000"`. La action de `src/features/content/actions/hero.ts` valida los textos y los dos botones, delega en `services/hero.ts` y revalida `/` y `/admin/contenido/hero`. El editor permite cambiar bajada, título, énfasis, subtítulo, nota, botones y los textos del espacio de imagen pendiente. No hay subida de imagen: el modelo de `hero.media` solo define `label` y `detail`. Igual que el resto del panel, faltan los guards de sesión y rol.
+
 ### Actividades (CRUD completo)
 
 El contenido se guarda en `site_configurations.sections` bajo la clave `activities`, en la fila de `SITE_DOMAIN ?? "localhost:3000"`. Las Server Actions viven en `src/features/content/actions/activities.ts` y delegan la lógica en `services/activities.ts`.

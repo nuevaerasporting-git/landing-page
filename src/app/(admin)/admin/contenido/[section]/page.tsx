@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ActivitiesEditor } from "@/features/content/components/admin/activities-editor";
+import { HeroEditor } from "@/features/content/components/admin/hero-editor";
 import { NewsEditor } from "@/features/content/components/admin/news-editor";
 import {
   ADMIN_SECTIONS,
@@ -53,6 +54,15 @@ async function SectionEditor({ params }: SectionEditorPageProps) {
   const heading = (
     <EditorHeading label={label} description={descriptor?.description} />
   );
+
+  if (section === "hero") {
+    return (
+      <div className="mx-auto w-full max-w-4xl space-y-8">
+        {heading}
+        <HeroEditor />
+      </div>
+    );
+  }
 
   if (section === "activities") {
     return (

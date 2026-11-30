@@ -24,8 +24,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <AdminNavLinks />
           </div>
           <div className="border-t border-line px-6 py-4 text-xs leading-relaxed text-muted">
-            Actividades y Novedades tienen CRUD. Las demás secciones siguen en
-            maquetación.
+            Hero, Actividades y Novedades tienen CRUD. Las demás secciones
+            siguen en maquetación.
           </div>
         </aside>
 
