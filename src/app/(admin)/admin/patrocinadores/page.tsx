@@ -1,11 +1,26 @@
 import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
+import { SPONSORS_CONTENT } from "@/features/content/data/landing";
+import { readAdminSections } from "@/features/content/repositories/admin-sections";
+import { SponsorsHeaderForm } from "@/features/sponsors/components/sponsors-header-form";
 import { getAdminSponsors } from "@/features/sponsors/services/get-sponsors";
 
 export default async function SponsorsAdminPage() {
   await connection();
-  const sponsors = await getAdminSponsors();
+  const [sponsors, stored] = await Promise.all([
+    getAdminSponsors(),
+    readAdminSections("sponsors"),
+  ]);
+  const storedHeader = stored?.sections.sponsors;
+  const header = {
+    title: storedHeader?.title ?? SPONSORS_CONTENT.title,
+    description: storedHeader?.description ?? SPONSORS_CONTENT.description,
+    carouselHelp: storedHeader?.carouselHelp ?? SPONSORS_CONTENT.carouselHelp,
+    regionLabel: storedHeader?.regionLabel ?? SPONSORS_CONTENT.regionLabel,
+    slotLabel: storedHeader?.slotLabel ?? SPONSORS_CONTENT.slotLabel,
+    note: storedHeader?.note ?? SPONSORS_CONTENT.note,
+  };
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8">
@@ -37,6 +52,8 @@ export default async function SponsorsAdminPage() {
           </Link>
         </div>
       </header>
+
+      <SponsorsHeaderForm initialHeader={header} />
 
       {sponsors.length === 0 ? (
         <div role="status" className="rounded-lg border border-line bg-white p-6">
