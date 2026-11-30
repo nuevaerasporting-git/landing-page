@@ -2,13 +2,11 @@ import Link from "next/link";
 import { ADMIN_SECTIONS } from "@/features/content/data/admin";
 
 const SUMMARY_CARDS = [
-  { label: "Secciones con CRUD", value: "5" },
-  { label: "Estado del contenido", value: "Sin cambios" },
-  { label: "Última actualización", value: "Sin registrar" },
-  { label: "Guardado", value: "Hero, Actividades, Asociarse, Novedades y Sitio" },
+  { label: "Secciones con CRUD", value: "6" },
+  { label: "Estado del contenido", value: "Editable" },
+  { label: "Almacenamiento", value: "Supabase" },
+  { label: "Flujo de edición", value: "Por sección" },
 ];
-
-const CRUD_SECTIONS = new Set(["hero", "activities", "membership", "news", "site"]);
 
 export default function AdminDashboardPage() {
   return (
@@ -21,8 +19,7 @@ export default function AdminDashboardPage() {
           Panel de contenido
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-          Hero, Actividades, Asociarse, Novedades y Sitio permiten editar el
-          contenido; Patrocinadores tiene su propio flujo.
+          Las 6 secciones del sitio permiten editar su contenido; Patrocinadores usa su propio flujo.
         </p>
       </header>
 
@@ -32,16 +29,14 @@ export default function AdminDashboardPage() {
       >
         <div>
           <p className="text-sm font-bold">
-            Hero, Actividades, Asociarse, Novedades y Sitio con edición
+            Las 6 secciones tienen edición disponible
           </p>
           <p className="mt-1 text-sm text-muted">
-            La edición de la portada, actividades, sección Asociarse, noticias y
-            configuración del sitio ya está disponible. Patrocinadores mantiene su
-            flujo propio.
+            Portada, actividades, asociarse, novedades, patrocinadores y configuración del sitio se editan desde el panel. Patrocinadores usa su propio flujo de alta y orden.
           </p>
         </div>
         <span className="inline-flex w-fit items-center rounded-full bg-surface px-3 py-1 text-xs font-semibold text-muted">
-          Parcial
+          Editable
         </span>
       </div>
 
@@ -68,7 +63,7 @@ export default function AdminDashboardPage() {
               Secciones
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Valores de referencia de la landing, tomados de los datos locales.
+              Resumen de cada sección. Ingresá para editar el contenido.
             </p>
           </div>
         </div>
@@ -88,7 +83,7 @@ export default function AdminDashboardPage() {
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
                   <span className="inline-flex items-center rounded-full border border-line px-3 py-1 text-xs font-semibold text-muted">
-                    {CRUD_SECTIONS.has(section.key) ? "Editable" : "Sin cambios"}
+                    Editable
                   </span>
                   <Link
                     href={section.route}

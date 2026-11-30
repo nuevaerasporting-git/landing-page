@@ -24,8 +24,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <AdminNavLinks />
           </div>
           <div className="border-t border-line px-6 py-4 text-xs leading-relaxed text-muted">
-            Hero, Actividades, Asociarse, Novedades y Sitio tienen edición. Las
-            demás secciones siguen en maquetación.
+            Las 6 secciones del sitio tienen edición. Patrocinadores usa su propio flujo.
           </div>
         </aside>
 
@@ -57,7 +56,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
             <span className="ml-auto inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
-              Edición parcial
+              Edición activa
             </span>
           </header>
           <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">{children}</main>

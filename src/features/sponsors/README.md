@@ -22,5 +22,5 @@ así que no se guarda una URL que podría quedar desactualizada entre entornos.
 ## Estado actual
 
 El panel todavía no tiene autenticación propia: las acciones de esta feature no
-verifican sesión ni rol, igual que el resto del panel de maquetación. La
+verifican sesión ni rol, igual que el resto del panel de contenido. La
 autorización con `requireSession()` / `requireRole()` se agrega en la Épica 7.
