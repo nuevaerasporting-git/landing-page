@@ -1,4 +1,8 @@
 import {
+  readAdminSections,
+  writeAdminSection,
+} from "@/features/content/repositories/admin-sections";
+import {
   createNewsItem,
   deleteNewsItem,
   getNewsImagePublicUrl,
@@ -14,12 +18,15 @@ import { verifyNewsUploadToken } from "@/features/content/utils/news-upload-toke
 import {
   isNewsImagePath,
   validateNewsDraft,
+  validateNewsHeader,
   validateNewsId,
 } from "@/features/content/utils/validate-news";
 import {
   removeIfUnreferenced,
   rollbackUpload,
 } from "@/features/media/services/image-cleanup";
+
+export type NewsHeaderResult = { ok: true } | { ok: false; error: string };
 
 const MISSING_ERROR = "No se encontró la noticia.";
 const INVALID_UPLOAD_ERROR = "La imagen subida no es válida. Volvé a subirla.";
@@ -93,6 +100,28 @@ export async function getPublicNewsSection(): Promise<NewsReadResult> {
 
 export async function getAdminNewsSection(): Promise<NewsReadResult> {
   return readNewsSection();
+}
+
+export async function saveNewsHeader(input: unknown): Promise<NewsHeaderResult> {
+  const parsed = validateNewsHeader(input);
+  if (!parsed.ok) return parsed;
+
+  const stored = await readAdminSections("news");
+  if (!stored) {
+    return { ok: false, error: "No se pudo cargar la sección Novedades." };
+  }
+
+  const section = { ...stored.sections.news, ...parsed.value };
+  const written = await writeAdminSection(
+    stored.sections,
+    "news",
+    section,
+    "Novedades",
+    stored.revision,
+  );
+  if (!written.ok) return written;
+
+  return { ok: true };
 }
 
 export async function createNews(input: unknown): Promise<NewsMutationResult> {

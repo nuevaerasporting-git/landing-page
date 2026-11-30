@@ -3,10 +3,26 @@ import type {
   NewsValidationResult,
   StoredNewsItem,
 } from "@/features/content/types/news";
+import type { NewsSectionData } from "@/features/content/types/site-configuration";
+
+export type NewsHeaderFields = Pick<
+  NewsSectionData,
+  | "title"
+  | "description"
+  | "mediaLabel"
+  | "cardTitle"
+  | "cardDescription"
+  | "note"
+>;
 
 const LIMITS = {
   title: 120,
   description: 240,
+  headerDescription: 300,
+  mediaLabel: 120,
+  cardTitle: 120,
+  cardDescription: 300,
+  note: 400,
   instagramUrl: 300,
   imagePath: 200,
 } as const;
@@ -130,6 +146,60 @@ function validateImagePath(value: unknown): NewsValidationResult<string> {
   }
 
   return { ok: true, value: result.value };
+}
+
+export function validateNewsHeader(
+  value: unknown,
+): NewsValidationResult<NewsHeaderFields> {
+  if (!isRecord(value)) {
+    return { ok: false, error: "No se recibieron los datos de la sección." };
+  }
+
+  const title = readRequiredText(value.title, "Título de la sección", LIMITS.title);
+  if (!title.ok) return title;
+
+  const description = readRequiredText(
+    value.description ?? "",
+    "Descripción",
+    LIMITS.headerDescription,
+  );
+  if (!description.ok) return description;
+
+  const mediaLabel = readText(
+    value.mediaLabel ?? "",
+    "Etiqueta de imagen",
+    LIMITS.mediaLabel,
+  );
+  if (!mediaLabel.ok) return mediaLabel;
+
+  const cardTitle = readRequiredText(
+    value.cardTitle,
+    "Título de la tarjeta",
+    LIMITS.cardTitle,
+  );
+  if (!cardTitle.ok) return cardTitle;
+
+  const cardDescription = readRequiredText(
+    value.cardDescription,
+    "Descripción de la tarjeta",
+    LIMITS.cardDescription,
+  );
+  if (!cardDescription.ok) return cardDescription;
+
+  const note = readText(value.note ?? "", "Nota", LIMITS.note);
+  if (!note.ok) return note;
+
+  return {
+    ok: true,
+    value: {
+      title: title.value,
+      description: description.value,
+      mediaLabel: mediaLabel.value,
+      cardTitle: cardTitle.value,
+      cardDescription: cardDescription.value,
+      note: note.value,
+    },
+  };
 }
 
 export function validateNewsDraft(value: unknown): NewsValidationResult<NewsDraft> {

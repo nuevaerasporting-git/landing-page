@@ -19,5 +19,17 @@ export async function NewsEditor() {
     );
   }
 
-  return <NewsEditorClient initialItems={result.section.items} />;
+  return (
+    <NewsEditorClient
+      initialItems={result.section.items}
+      initialHeader={{
+        title: result.section.title,
+        description: result.section.description,
+        mediaLabel: result.section.mediaLabel,
+        cardTitle: result.section.cardTitle,
+        cardDescription: result.section.cardDescription,
+        note: result.section.note,
+      }}
+    />
+  );
 }

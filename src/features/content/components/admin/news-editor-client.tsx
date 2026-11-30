@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import {
   createNewsAction,
   deleteNewsAction,
+  saveNewsHeaderAction,
   updateNewsAction,
 } from "@/features/content/actions/news";
 import { NewsForm } from "@/features/content/components/admin/news-form";
@@ -11,7 +12,9 @@ import { NewsList } from "@/features/content/components/admin/news-list";
 import type {
   NewsItem,
   NewsMutationResult,
+  NewsSection,
 } from "@/features/content/types/news";
+import { SectionFieldsForm } from "@/features/content/components/admin/section-fields-form";
 
 type Notice = { tone: "success" | "error"; text: string };
 type FormMode = { kind: "create" } | { kind: "edit"; id: string } | null;
@@ -23,11 +26,25 @@ const SUCCESS_TEXT = {
   delete: "Noticia eliminada.",
 } as const;
 
+type NewsHeader = Pick<
+  NewsSection,
+  | "title"
+  | "description"
+  | "mediaLabel"
+  | "cardTitle"
+  | "cardDescription"
+  | "note"
+>;
+
 interface NewsEditorClientProps {
   initialItems: NewsItem[];
+  initialHeader: NewsHeader;
 }
 
-export function NewsEditorClient({ initialItems }: NewsEditorClientProps) {
+export function NewsEditorClient({
+  initialItems,
+  initialHeader,
+}: NewsEditorClientProps) {
   const [items, setItems] = useState(initialItems);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [formMode, setFormMode] = useState<FormMode>(null);
@@ -51,6 +68,24 @@ export function NewsEditorClient({ initialItems }: NewsEditorClientProps) {
     }
 
     setNotice({ tone: "error", text: result.error });
+  }
+
+  function handleHeaderSave(formData: FormData) {
+    startTransition(async () => {
+      try {
+        const result = await saveNewsHeaderAction(formData);
+        setNotice(
+          result.ok
+            ? {
+                tone: "success",
+                text: "Los textos de la sección se guardaron correctamente.",
+              }
+            : { tone: "error", text: result.error },
+        );
+      } catch {
+        setNotice({ tone: "error", text: DEFAULT_ERROR });
+      }
+    });
   }
 
   function handleSave(formData: FormData) {
@@ -94,6 +129,61 @@ export function NewsEditorClient({ initialItems }: NewsEditorClientProps) {
           {notice.text}
         </div>
       ) : null}
+
+      <SectionFieldsForm
+        title="Textos de la sección"
+        description="Se muestran en la landing. Los cambios se publican al guardar."
+        groups={[
+          {
+            legend: "Novedades",
+            fields: [
+              {
+                name: "title",
+                label: "Título",
+                value: initialHeader.title,
+                required: true,
+              },
+              {
+                name: "description",
+                label: "Descripción",
+                value: initialHeader.description,
+                type: "textarea",
+                required: true,
+                wide: true,
+              },
+              {
+                name: "mediaLabel",
+                label: "Etiqueta de imagen",
+                value: initialHeader.mediaLabel,
+              },
+              {
+                name: "cardTitle",
+                label: "Título de la tarjeta",
+                value: initialHeader.cardTitle,
+                required: true,
+              },
+              {
+                name: "cardDescription",
+                label: "Descripción de la tarjeta",
+                value: initialHeader.cardDescription,
+                type: "textarea",
+                required: true,
+                wide: true,
+              },
+              {
+                name: "note",
+                label: "Nota",
+                value: initialHeader.note,
+                type: "textarea",
+                wide: true,
+              },
+            ],
+          },
+        ]}
+        disabled={isPending}
+        submitLabel="Guardar textos"
+        onSave={handleHeaderSave}
+      />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>

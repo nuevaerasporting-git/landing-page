@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import {
   createNews,
   deleteNews,
+  saveNewsHeader,
   updateNews,
+  type NewsHeaderResult,
 } from "@/features/content/services/news";
 import type {
   NewsImageUploadResult,
@@ -16,7 +18,12 @@ import { uploadImage } from "@/features/media/actions/upload-image";
 const PUBLIC_PATH = "/";
 const NEWS_ADMIN_PATH = "/admin/contenido/news";
 
-function finish(result: NewsMutationResult): NewsMutationResult {
+interface ActionResult {
+  ok: boolean;
+  error?: string;
+}
+
+function finish<T extends ActionResult>(result: T): T {
   if (result.ok) {
     revalidatePath(PUBLIC_PATH);
     revalidatePath(NEWS_ADMIN_PATH);
@@ -35,6 +42,21 @@ function readNewsPayload(formData: FormData): Record<string, unknown> {
     uploadedImagePath: formData.get("uploadedImagePath"),
     uploadToken: formData.get("uploadToken"),
   };
+}
+
+export async function saveNewsHeaderAction(
+  formData: FormData,
+): Promise<NewsHeaderResult> {
+  return finish(
+    await saveNewsHeader({
+      title: formData.get("title"),
+      description: formData.get("description"),
+      mediaLabel: formData.get("mediaLabel"),
+      cardTitle: formData.get("cardTitle"),
+      cardDescription: formData.get("cardDescription"),
+      note: formData.get("note"),
+    }),
+  );
 }
 
 export async function createNewsAction(
