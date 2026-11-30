@@ -11,16 +11,17 @@ import {
   NEWS_CONTENT,
   NEWS_PLACEHOLDERS,
   SPONSORS_CONTENT,
-  SPONSOR_PLACEHOLDERS,
 } from "@/features/content/data/landing";
 import { connection } from "next/server";
 import { readPublicNewsSection } from "@/features/content/repositories/public-news";
 import { getMappedSiteContent } from "@/features/content/services/site-content";
+import { getPublicSponsors } from "@/features/sponsors/services/get-sponsors";
 
 export default async function HomePage() {
   await connection();
   const content = await getMappedSiteContent();
   const publicNews = await readPublicNewsSection();
+  const sponsors = await getPublicSponsors();
 
   const hero = content?.hero ?? HERO_CONTENT;
   const activitiesContent = content?.activities.content ?? ACTIVITIES_CONTENT;
@@ -30,7 +31,6 @@ export default async function HomePage() {
   const newsSlots = content?.news.slots ?? [...NEWS_PLACEHOLDERS];
   const newsItems = publicNews.ok ? publicNews.section.items : [];
   const sponsorsContent = content?.sponsors.content ?? SPONSORS_CONTENT;
-  const sponsorSlots = content?.sponsors.slots ?? [...SPONSOR_PLACEHOLDERS];
 
   return (
     <>
@@ -38,7 +38,7 @@ export default async function HomePage() {
       <ActivitiesSection content={activitiesContent} items={activityItems} />
       <MembershipSection content={membershipContent} />
       <NewsSection content={newsContent} slots={newsSlots} items={newsItems} />
-      <SponsorsSection content={sponsorsContent} slots={sponsorSlots} />
+      <SponsorsSection content={sponsorsContent} sponsors={sponsors} />
     </>
   );
 }

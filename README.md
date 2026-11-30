@@ -41,3 +41,14 @@ Dos puntos a no olvidar:
 Las acciones de `src/features/content/actions/news.ts` crean, editan y eliminan noticias en `sections.news.items`, y revalidan `/` y `/admin/contenido/news`. La pantalla de `/admin/contenido/news` lista, crea, edita y elimina noticias, y permite subir o reemplazar la imagen con `ImageUploader`. La sección Novedades de la landing muestra las noticias publicadas, ordenadas de la más reciente a la más antigua, y conserva los placeholders cuando no hay ninguna.
 
 No hay autenticación ni autorización (`requireSession()` / `requireRole()`): **el CRUD no es apto para producción** hasta que el equipo integre esos controles.
+
+### CRUD de patrocinadores
+
+Está en `/admin/patrocinadores` (el viejo `/admin/contenido/sponsors` redirige ahí). Permite crear, editar, ordenar, ocultar y eliminar patrocinadores.
+
+- Campos: nombre, logo (archivo subido al bucket `media` con prefijo `sponsors/`), texto alternativo del logo, sitio web opcional, orden y estado visible/oculto.
+- Los patrocinadores activos se muestran en la sección de la portada. Si no hay ninguno, se siguen mostrando los marcadores «Logo pendiente».
+- La tabla `sponsors` y la vista pública `public_sponsors` se crean con la migración `supabase/migrations/20261127120000_create_sponsors.sql`. Aplicarla con `pnpm dlx supabase db push` antes de usar el CRUD.
+- La limpieza de logos y la revalidación de la portada se documentan en `src/features/sponsors/README.md`.
+
+**Pendiente:** el panel no tiene autenticación propia todavía, así que estas acciones no verifican sesión ni rol, igual que el resto del panel actual. La autorización se agrega en la Épica 7; no expongas el panel sin esa guarda.
