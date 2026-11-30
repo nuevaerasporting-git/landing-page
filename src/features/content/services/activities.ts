@@ -27,6 +27,7 @@ import {
 interface LoadedActivities {
   section: ActivitiesSection;
   sections: Sections;
+  revision: number;
 }
 
 type LoadResult =
@@ -48,7 +49,7 @@ export async function saveHeader(input: unknown): Promise<ActivityActionResult> 
   if (!loaded.ok) return loaded;
 
   const section: ActivitiesSection = { ...loaded.value.section, ...parsed.value };
-  return persist(loaded.value.sections, section, null);
+  return persist(loaded.value.sections, loaded.value.revision, section, null);
 }
 
 export async function createCard(input: unknown): Promise<ActivityActionResult> {
@@ -70,7 +71,12 @@ export async function createCard(input: unknown): Promise<ActivityActionResult> 
     ...loaded.value.section,
     items: [...loaded.value.section.items, card],
   };
-  return persist(loaded.value.sections, section, parsed.value.imagePath);
+  return persist(
+    loaded.value.sections,
+    loaded.value.revision,
+    section,
+    parsed.value.imagePath,
+  );
 }
 
 export async function updateCard(input: unknown): Promise<ActivityActionResult> {
@@ -111,6 +117,7 @@ export async function updateCard(input: unknown): Promise<ActivityActionResult> 
 
   const result = await persist(
     loaded.value.sections,
+    loaded.value.revision,
     section,
     parsed.value.imagePath,
   );
@@ -144,7 +151,7 @@ export async function deleteCard(input: unknown): Promise<ActivityActionResult> 
     items: loaded.value.section.items.filter((item) => item.id !== existing.id),
   };
 
-  const result = await persist(loaded.value.sections, section, null);
+  const result = await persist(loaded.value.sections, loaded.value.revision, section, null);
   if (!result.ok) return result;
 
   if (existing.image) {
@@ -155,11 +162,12 @@ export async function deleteCard(input: unknown): Promise<ActivityActionResult> 
 }
 
 async function loadActivities(): Promise<LoadResult> {
-  const sections = await readAdminSections();
-  if (!sections) {
+  const stored = await readAdminSections();
+  if (!stored) {
     return { ok: false, error: "No se pudo cargar la sección Actividades." };
   }
 
+  const sections = stored.sections;
   const raw = sections.activities;
   const header: ActivitiesHeader = {
     title: raw.title,
@@ -173,15 +181,22 @@ async function loadActivities(): Promise<LoadResult> {
     normalizeCard(item, index, header.cardCta),
   );
 
-  return { ok: true, value: { section: { ...header, items }, sections } };
+  return {
+    ok: true,
+    value: { section: { ...header, items }, sections, revision: stored.revision },
+  };
 }
 
 async function persist(
   sections: Sections,
+  revision: number,
   section: ActivitiesSection,
   uploadedPath: string | null,
 ): Promise<ActivityActionResult> {
-  const result = await writeSections({ ...sections, activities: section });
+  const result = await writeSections(
+    { ...sections, activities: section },
+    revision,
+  );
   if (!result.ok) {
     if (uploadedPath) await rollbackUpload(uploadedPath);
     return result;

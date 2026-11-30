@@ -61,6 +61,16 @@ Personas que pueden entrar al panel. La cuenta se crea desde el servidor; no hay
 
 Índice: unique `(lower(email))`; la aplicación normaliza el email a minúsculas antes de insertar y buscar.
 
+### 5.1.1 `site_configurations` (tabla actual)
+
+Hoy el contenido editable vive en el JSONB `sections` de la fila identificada por `domain`, no en `site_settings`. Esa tabla existe en Supabase y no se crea con una migración versionada del repo.
+
+| Columna | Tipo | Nulo | Default | Notas |
+| --- | --- | --- | --- | --- |
+| `revision` | `integer` | No | `0` | Control de concurrencia optimista. La agrega `20261130120000_add_sections_revision.sql`. |
+
+El panel lee `sections` junto con `revision` y solo escribe cuando la revisión leída sigue vigente: `update ... where domain = ... and revision = <leída>` incrementa `revision` en 1. Si otra persona guardó primero, la condición no coincide, no se sobrescribe el JSONB y la action devuelve: "Otro usuario guardó cambios; recargá y volvé a intentar." El usuario debe recargar la pantalla y volver a aplicar su cambio. Esta guarda cubre hero, asociarse, configuración del sitio, actividades y noticias. La migración no modifica RLS ni grants.
+
 ### 5.2 `sessions`
 
 Sesiones activas del panel. **Una fila por dispositivo.** El token en claro nunca se guarda: solo su hash.
@@ -330,6 +340,7 @@ Reglas:
 ## 12. Migraciones y tipos
 
 - Las migraciones SQL viven en `supabase/migrations/` y se versionan en el repo.
+- **La migración `20261130120000_add_sections_revision.sql` debe aplicarse antes de desplegar el código que usa `revision`.** Sin la columna, las lecturas del panel no devuelven la revisión y las escrituras se rechazan con un error de carga.
 - Se crean con `supabase migration new <nombre>` y se aplican con `supabase db push`.
 - Los tipos se generan con `supabase gen types typescript` hacia `src/shared/types/database.types.ts`.
 - Ningún cambio de esquema se hace a mano en el dashboard y se deja sin migración.

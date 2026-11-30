@@ -31,6 +31,14 @@ El bucket se crea con `supabase/media-bucket.sql` (público, límite de 5 MB y e
 
 La action de subida solo devuelve `path` y `publicUrl`. Cada CRUD es responsable de validar, persistir y resolver los borrados. Las claves válidas de sección son `hero`, `activities`, `membership`, `news`, `sponsors` y `site`; están definidas en un único lugar (`src/features/content/utils/section-keys.ts`).
 
+### Concurrencia al guardar secciones
+
+Las escrituras sobre `site_configurations.sections` usan la columna `revision` como control de concurrencia optimista. El panel lee `sections` y `revision` juntos; al guardar, la actualización exige que la revisión siga siendo la misma y la incrementa en 1. Cubre portada, asociarse, configuración del sitio, actividades y noticias.
+
+Si dos personas editan al mismo tiempo, la segunda escritura no encuentra la revisión esperada: no sobrescribe el JSONB de la primera y muestra "Otro usuario guardó cambios; recargá y volvé a intentar." Hay que recargar la pantalla y volver a guardar.
+
+La migración `supabase/migrations/20261130120000_add_sections_revision.sql` agrega la columna con default `0` y no cambia RLS ni grants. **Debe aplicarse antes de desplegar este código** con `pnpm dlx supabase db push`.
+
 ### Portada (edición)
 
 La portada se guarda en `site_configurations.sections.hero` para el dominio de `SITE_DOMAIN ?? "localhost:3000"`. La action de `src/features/content/actions/hero.ts` valida los textos y los dos botones, delega en `services/hero.ts` y revalida `/` y `/admin/contenido/hero`. El editor permite cambiar bajada, título, énfasis, subtítulo, nota, botones y los textos del espacio de imagen pendiente. No hay subida de imagen: el modelo de `hero.media` solo define `label` y `detail`. Igual que el resto del panel, faltan los guards de sesión y rol.

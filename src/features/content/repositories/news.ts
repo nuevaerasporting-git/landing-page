@@ -12,6 +12,10 @@ import type {
 } from "@/features/content/types/news";
 import type { Sections } from "@/features/content/types/site-configuration";
 import {
+  isRevision,
+  SECTIONS_CONFLICT_ERROR,
+} from "@/features/content/utils/section-revision";
+import {
   parseStoredNewsItems,
   validateNewsDraft,
   validateNewsId,
@@ -28,10 +32,11 @@ const MISSING_ERROR = "No se encontró la noticia.";
 interface SiteConfigurationRow {
   uuid: string;
   sections: unknown;
+  revision: unknown;
 }
 
 type LoadResult =
-  | { ok: true; sections: Sections }
+  | { ok: true; sections: Sections; revision: number }
   | { ok: false; error: string };
 
 type WriteResult = { ok: true } | { ok: false; error: string };
@@ -69,7 +74,7 @@ export async function createNewsItem(input: unknown): Promise<NewsMutationResult
 
   const stored: StoredNewsItem = { id: randomUUID(), ...parsed.value };
   const items = [...current.value, stored];
-  const written = await writeItems(loaded.sections, items);
+  const written = await writeItems(loaded.sections, loaded.revision, items);
   if (!written.ok) return written;
 
   return { ok: true, items: items.map(toNewsItem) };
@@ -98,7 +103,7 @@ export async function updateNewsItem(
   const items = current.value.map((item, itemIndex) =>
     itemIndex === index ? stored : item,
   );
-  const written = await writeItems(loaded.sections, items);
+  const written = await writeItems(loaded.sections, loaded.revision, items);
   if (!written.ok) return written;
 
   return { ok: true, items: items.map(toNewsItem) };
@@ -119,7 +124,7 @@ export async function deleteNewsItem(id: unknown): Promise<NewsMutationResult> {
   }
 
   const items = current.value.filter((item) => item.id !== idResult.value);
-  const written = await writeItems(loaded.sections, items);
+  const written = await writeItems(loaded.sections, loaded.revision, items);
   if (!written.ok) return written;
 
   return { ok: true, items: items.map(toNewsItem) };
@@ -129,7 +134,7 @@ async function loadSections(): Promise<LoadResult> {
   try {
     const { data, error } = await getAdminClient()
       .from(SECTIONS_TABLE)
-      .select("uuid, sections")
+      .select("uuid, sections, revision")
       .eq("domain", getSiteDomain())
       .maybeSingle();
 
@@ -145,8 +150,12 @@ async function loadSections(): Promise<LoadResult> {
       console.warn("[news] Unexpected sections payload");
       return { ok: false, error: READ_ERROR };
     }
+    if (!isRevision(row.revision)) {
+      console.warn("[news] Missing or invalid sections revision");
+      return { ok: false, error: READ_ERROR };
+    }
 
-    return { ok: true, sections: row.sections };
+    return { ok: true, sections: row.sections, revision: row.revision };
   } catch {
     console.warn("[news] Admin client unavailable");
     return { ok: false, error: READ_ERROR };
@@ -162,6 +171,7 @@ function toNewsItem(item: StoredNewsItem): NewsItem {
 
 async function writeItems(
   sections: Sections,
+  expectedRevision: number,
   items: StoredNewsItem[],
 ): Promise<WriteResult> {
   const nextSections: Sections = {
@@ -172,8 +182,9 @@ async function writeItems(
   try {
     const { data, error } = await getAdminClient()
       .from(SECTIONS_TABLE)
-      .update({ sections: nextSections })
+      .update({ sections: nextSections, revision: expectedRevision + 1 })
       .eq("domain", getSiteDomain())
+      .eq("revision", expectedRevision)
       .select("uuid");
 
     if (error) {
@@ -182,8 +193,8 @@ async function writeItems(
     }
 
     if (!data || data.length === 0) {
-      console.warn("[news] No site configuration matched the domain");
-      return { ok: false, error: NOT_FOUND_ERROR };
+      console.warn("[news] Sections write did not match the expected revision");
+      return { ok: false, error: SECTIONS_CONFLICT_ERROR };
     }
 
     return { ok: true };

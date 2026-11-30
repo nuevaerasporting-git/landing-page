@@ -57,6 +57,11 @@ export interface Sections {
 
 export type SectionKey = keyof Sections;
 
+export interface AdminSectionsSnapshot {
+  sections: Sections;
+  revision: number;
+}
+
 export interface SiteConfigurationRow {
   uuid: string;
   domain: string;
