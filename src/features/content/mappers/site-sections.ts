@@ -11,9 +11,15 @@ import type {
 } from "@/features/content/types/landing";
 import type { StoredActivityCard } from "@/features/content/types/activities";
 import type { Sections } from "@/features/content/types/site-configuration";
+import {
+  getSectionKeyFromHref,
+  getSectionVisibility,
+  type SectionVisibility,
+} from "@/features/content/utils/section-visibility";
 import { parseStoredHeroImage } from "@/features/content/utils/validate-hero";
 
 export interface MappedSiteContent {
+  visibility: SectionVisibility;
   hero: HeroContent;
   activities: { content: ActivitiesContent; items: Activity[] };
   membership: { content: MembershipContent; blocks: MembershipBlock[] };
@@ -23,16 +29,18 @@ export interface MappedSiteContent {
 }
 
 export function mapSections(sections: Sections): MappedSiteContent {
+  const visibility = getSectionVisibility(sections.visibility);
   return {
-    hero: mapHero(sections.hero),
+    visibility,
+    hero: mapHero(sections.hero, visibility),
     activities: {
-      content: mapActivitiesContent(sections.activities),
+      content: mapActivitiesContent(sections.activities, visibility),
       items: sections.activities.items.map((item, index) =>
-        mapActivity(item, index, sections.activities.cardCta),
+        mapActivity(item, index, sections.activities.cardCta, visibility),
       ),
     },
     membership: {
-      content: mapMembershipContent(sections.membership),
+      content: mapMembershipContent(sections.membership, visibility),
       blocks: sections.membership.blocks.map(mapMembershipBlock),
     },
     news: {
@@ -43,18 +51,21 @@ export function mapSections(sections: Sections): MappedSiteContent {
       content: mapSponsorsContent(sections.sponsors),
       slots: sections.sponsors.placeholders.map((slot) => slot),
     },
-    site: mapSite(sections.site),
+    site: mapSite(sections.site, visibility),
   };
 }
 
-function mapHero(hero: Sections["hero"]): HeroContent {
+function mapHero(
+  hero: Sections["hero"],
+  visibility: SectionVisibility,
+): HeroContent {
   return {
     eyebrow: hero.eyebrow,
     titleLead: hero.titleLead,
     titleEmphasis: hero.titleEmphasis,
     subtitle: hero.subtitle,
-    primaryCta: { href: hero.primaryCta.href, label: hero.primaryCta.label },
-    secondaryCta: { href: hero.secondaryCta.href, label: hero.secondaryCta.label },
+    primaryCta: mapCta(hero.primaryCta, visibility),
+    secondaryCta: mapCta(hero.secondaryCta, visibility),
     note: hero.note,
     media: { label: hero.media.label, detail: hero.media.detail },
     image: parseStoredHeroImage(hero.image),
@@ -63,12 +74,13 @@ function mapHero(hero: Sections["hero"]): HeroContent {
 
 function mapActivitiesContent(
   activities: Sections["activities"],
+  visibility: SectionVisibility,
 ): ActivitiesContent {
   return {
     title: activities.title,
     description: activities.description,
     pendingBadge: activities.pendingBadge,
-    cardCta: { href: activities.cardCta.href, label: activities.cardCta.label },
+    cardCta: mapCta(activities.cardCta, visibility),
     mediaLabel: activities.mediaLabel,
     note: activities.note,
   };
@@ -78,6 +90,7 @@ function mapActivity(
   item: StoredActivityCard,
   index: number,
   fallbackCta: CtaLink,
+  visibility: SectionVisibility,
 ): Activity {
   return {
     id: item.id ?? `legacy-${index}`,
@@ -86,18 +99,19 @@ function mapActivity(
       item.consultationAriaLabel || `Consultar sobre ${item.name}`,
     schedule: item.schedule ?? "",
     image: item.image ?? null,
-    cta: item.cta ?? fallbackCta,
+    cta: mapCta(item.cta ?? fallbackCta, visibility),
   };
 }
 
 function mapMembershipContent(
   membership: Sections["membership"],
+  visibility: SectionVisibility,
 ): MembershipContent {
   return {
     title: membership.title,
     description: membership.description,
     note: membership.note,
-    cta: { href: membership.cta.href, label: membership.cta.label },
+    cta: mapCta(membership.cta, visibility),
   };
 }
 
@@ -127,16 +141,18 @@ function mapSponsorsContent(sponsors: Sections["sponsors"]): SponsorsContent {
   };
 }
 
-function mapSite(site: Sections["site"]): SiteContent {
+function mapSite(
+  site: Sections["site"],
+  visibility: SectionVisibility,
+): SiteContent {
   return {
     metadata: {
       title: site.metadata.title,
       description: site.metadata.description,
     },
-    navigation: site.navigation.map((item) => ({
-      label: item.label,
-      href: item.href,
-    })),
+    navigation: site.navigation
+      .filter((item) => isHrefVisible(item.href, visibility))
+      .map((item) => ({ label: item.label, href: item.href })),
     wordmark: {
       image: {
         src: site.wordmark.image.src,
@@ -148,16 +164,16 @@ function mapSite(site: Sections["site"]): SiteContent {
       secondaryLine: site.wordmark.secondaryLine,
     },
     header: {
-      homeHref: site.header.homeHref,
+      homeHref: visibility.hero ? site.header.homeHref : "/",
       homeAriaLabel: site.header.homeAriaLabel,
       primaryNavLabel: site.header.primaryNavLabel,
-      cta: { href: site.header.cta.href, label: site.header.cta.label },
+      cta: mapCta(site.header.cta, visibility),
     },
     mobileNav: {
       openMenuLabel: site.mobileNav.openMenuLabel,
       closeMenuLabel: site.mobileNav.closeMenuLabel,
       navLabel: site.mobileNav.navLabel,
-      cta: { href: site.mobileNav.cta.href, label: site.mobileNav.cta.label },
+      cta: mapCta(site.mobileNav.cta, visibility),
     },
     footer: {
       locationPrimary: site.footer.locationPrimary,
@@ -172,4 +188,16 @@ function mapSite(site: Sections["site"]): SiteContent {
     },
     accessibility: { skipLinkLabel: site.accessibility.skipLinkLabel },
   };
+}
+
+function mapCta(cta: CtaLink, visibility: SectionVisibility): CtaLink {
+  return {
+    label: cta.label,
+    href: isHrefVisible(cta.href, visibility) ? cta.href : "#contacto",
+  };
+}
+
+function isHrefVisible(href: string, visibility: SectionVisibility): boolean {
+  const target = getSectionKeyFromHref(href);
+  return target === null || visibility[target];
 }

@@ -58,6 +58,10 @@ export function NewsEditorClient({
       ? items.find((item) => item.id === formMode.id) ?? null
       : null;
 
+  if (revision !== initialRevision) {
+    setRevision(initialRevision);
+  }
+
   function applyResult(
     result: NewsMutationResult,
     successText: string,

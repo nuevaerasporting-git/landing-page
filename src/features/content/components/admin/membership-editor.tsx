@@ -1,8 +1,9 @@
+import { requireRole } from "@/features/auth/services/session";
 import { getMembershipSection } from "@/features/content/services/membership";
 import { MembershipEditorClient } from "./membership-editor-client";
 
 export async function MembershipEditor() {
-  // TODO(auth): validar requireRole(["admin", "editor"])
+  await requireRole(["admin", "editor"]);
   const loaded = await getMembershipSection();
 
   if (!loaded) {

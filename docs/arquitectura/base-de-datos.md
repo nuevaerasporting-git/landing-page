@@ -71,6 +71,10 @@ Hoy el contenido editable vive en el JSONB `sections` de la fila identificada po
 
 El panel lee `sections` junto con `revision` y solo escribe cuando la revisión leída sigue vigente: `update ... where domain = ... and revision = <leída>` incrementa `revision` en 1. Si otra persona guardó primero, la condición no coincide, no se sobrescribe el JSONB y la action devuelve: "Otro usuario guardó cambios; recargá y volvé a intentar." El usuario debe recargar la pantalla y volver a aplicar su cambio. Esta guarda cubre hero, asociarse, configuración del sitio, actividades y noticias. La migración no modifica RLS ni grants.
 
+El JSONB `sections` puede incluir `visibility`, un objeto con un booleano para cada sección pública (`hero`, `activities`, `membership`, `news`, `sponsors`). Si el objeto todavía no existe en datos previos, las secciones se consideran visibles. El panel permite alternar su visibilidad sin borrar contenido; el sitio público omite las secciones ocultas y los enlaces de navegación y CTA que apuntan a ellas se filtran o redirigen al contacto.
+
+Si la lectura pública falla o el JSONB no tiene la forma esperada, el sitio conserva el fallback existente (`SITE_CONTENT` y contenido inicial), por lo que todas las secciones se muestran como visibles. En cambio, el dashboard del panel muestra el estado como no disponible cuando no puede leer la configuración; no debe inferir que está visible u oculta.
+
 ### 5.2 `sessions`
 
 Sesiones activas del panel. **Una fila por dispositivo.** El token en claro nunca se guarda: solo su hash.
@@ -98,6 +102,21 @@ Registro de intentos de login para rate limiting y auditoría. Retención 30 dí
 | `created_at` | `timestamptz` | No | `now()` | |
 
 Índices: `(email, ip, created_at desc)` y `(created_at desc)`; el rate limit consulta por email + IP en la ventana de 15 minutos.
+
+### Recuperación de contraseña
+
+La migración `20261201130000_add_password_recovery.sql` crea dos tablas:
+
+- `password_reset_attempts` registra solicitudes para limitar a 3 por email
+  cada 15 minutos y 10 cada 24 horas. Se eliminan registros de más de 30 días.
+- `password_reset_tokens` guarda `user_id`, el SHA-256 del token aleatorio, su
+  vencimiento, fecha de uso y creación. La RPC de emisión invalida el enlace
+  anterior; la RPC de consumo cambia la contraseña y revoca todas las sesiones
+  en una transacción.
+
+Ambas tablas tienen RLS activo y no son accesibles desde `anon` ni
+`authenticated`. Las operaciones se restringen a las RPC autorizadas para
+`service_role`, excepto la limpieza de un token si falla la entrega del correo.
 
 ### 5.4 `site_settings`
 
@@ -194,6 +213,13 @@ Registro de acciones del panel. Solo lo lee un administrador.
 
 La autenticación no depende de Supabase Auth. Estas reglas aplican a toda implementación de login, sesión y permisos.
 
+El esquema está versionado en
+[`20261201120000_create_custom_auth.sql`](../../supabase/migrations/20261201120000_create_custom_auth.sql).
+La autenticación usa el cliente de servicio en el servidor para validar
+credenciales y sesiones, administrar los tokens de recuperación y ejecutar las
+RPC de rate limit; el contenido del panel se lee o escribe después de verificar
+sesión y rol.
+
 | Tema | Regla |
 | --- | --- |
 | Hashing de contraseñas | bcrypt con costo 12 (`bcryptjs`) por defecto. Nunca texto plano, nunca en logs. |
@@ -205,7 +231,10 @@ La autenticación no depende de Supabase Auth. Estas reglas aplican a toda imple
 | Rate limit de login | 5 intentos fallidos por email + IP en 15 minutos. Mensaje de error genérico. |
 | Logout | Borra la fila de `sessions` actual y limpia la cookie. |
 | Sesiones múltiples | Permitidas (una por dispositivo). El logout afecta solo a la sesión actual. |
-| Recuperación de contraseña | En v1 es manual/asistida por un admin. No hay flujo por email. |
+| Recuperación de contraseña | Token aleatorio, hash SHA-256 en DB, un uso y vencimiento de 30 minutos. |
+| Rate limit de recuperación | 3 solicitudes por email en 15 minutos y 10 en 24 horas. |
+| Cambio de contraseña | bcrypt costo 12; invalida tokens pendientes y todas las sesiones. |
+| Email transaccional | Resend; `RESEND_API_KEY` y `AUTH_EMAIL_FROM` solo en el servidor. |
 | Autorización | `requireSession()` / `requireRole()` en el servidor, en el layout del panel y en cada Server Action. Roles: `admin`, `editor`. |
 | Auditoría | Las acciones sensibles se registran en `audit_log`; la lectura de auditoría es solo `admin`. |
 
@@ -253,9 +282,11 @@ RLS se mantiene activo en todas las tablas. Como no hay usuarios de Supabase Aut
 
 | Tabla | anon | authenticated | service_role |
 | --- | --- | --- | --- |
-| `users` | Sin acceso | Sin acceso (no se usa) | Lee y escribe (solo servidor, tras guarda) |
-| `sessions` | Sin acceso | Sin acceso (no se usa) | Lee y escribe (solo servidor, tras guarda) |
-| `login_attempts` | Sin acceso | Sin acceso (no se usa) | Lee y escribe (solo servidor) |
+| `users` | Sin acceso | Sin acceso (no se usa) | Autenticación propia y operaciones del panel |
+| `sessions` | Sin acceso | Sin acceso (no se usa) | Validación, creación y revocación de sesiones |
+| `login_attempts` | Sin acceso | Sin acceso (no se usa) | Solo RPC de rate limit |
+| `password_reset_attempts` | Sin acceso | Sin acceso (no se usa) | Solo RPC de rate limit |
+| `password_reset_tokens` | Sin acceso | Sin acceso (no se usa) | RPC de emisión/consumo y limpieza de token |
 | `site_settings` (hoy: `site_configurations`) | `SELECT` directo sobre `site_configurations` | Sin acceso (no se usa) | Lee y actualiza |
 | `content_blocks` | Sin acceso hoy; lectura futura vía `published_content` | Sin acceso (no se usa) | Lee todo; crea, edita y publica |
 | `content_revisions` | Sin acceso | Sin acceso (no se usa) | Lee |
@@ -268,7 +299,7 @@ Reglas:
 
 - **No existe `current_user_role()`** ni ningún helper basado en `auth.uid()`: no hay usuarios de Supabase Auth.
 - **Estado actual:** se otorga `select` a `anon` sobre `site_configurations`. La revocación de grants directos y el uso exclusivo de vistas son trabajo futuro (sección 6).
-- **El service role bypassa RLS.** Se usa únicamente en el servidor, después de `requireSession`/`requireRole` en la capa del panel. Nunca en el navegador.
+- **El service role bypassa RLS.** Se usa solo en el servidor. La feature de auth lo necesita antes de la sesión para login, recuperación de contraseña y RPC de rate limit; el resto de datos del panel se accede después de las guardas. Nunca se expone en el navegador.
 - El control de autorización real (quién puede editar o publicar) vive en el código del servidor, no en políticas de RLS basadas en auth.
 - Un editor puede publicar directo. Si el club quiere aprobación previa, se agrega un estado y un permiso nuevo.
 
@@ -278,6 +309,7 @@ Reglas:
 - Lectura pública; **escritura solo desde el servidor** vía Server Actions con el cliente service role.
 - Tamaño máximo inicial: 5 MB por archivo.
 - Tipos permitidos: JPEG, PNG, WebP y AVIF. **No se permite SVG** (riesgo de XSS).
+- Los formularios muestran una vista previa local y solo suben al confirmar. El servidor guarda la referencia nueva antes de eliminar la anterior; si falla la escritura, elimina la carga nueva y conserva la anterior.
 - Rutas por año y mes: `2026/11/home-hero.webp`.
 - Validar tipo real, tamaño y dimensiones en el servidor antes de subir.
 - No se crean políticas de storage para `authenticated`: no hay usuarios de Supabase Auth.
@@ -335,11 +367,12 @@ Reglas:
 - `delete_expired_sessions()` (opcional): borra sesiones vencidas. Se puede ejecutar por cron o script administrativo.
 - **No existe `handle_new_user()`**: no hay Supabase Auth que dispare el trigger.
 - **No existe `current_user_role()`**: la autorización se resuelve en el código del servidor.
-- El primer administrador se crea en la Épica 7 con un `password_hash` bcrypt válido (nunca texto plano).
+- El primer administrador se crea manualmente con un hash bcrypt generado por `pnpm run auth:hash-password`; nunca se inserta una contraseña en texto plano.
 
 ## 12. Migraciones y tipos
 
 - Las migraciones SQL viven en `supabase/migrations/` y se versionan en el repo.
+- La migración de autenticación se aplica antes de desplegar `/admin/login`; el primer administrador se agrega manualmente según [la guía de autenticación](../../src/features/auth/auth.md).
 - **La migración `20261130120000_add_sections_revision.sql` debe aplicarse antes de desplegar el código que usa `revision`.** Sin la columna, las lecturas del panel no devuelven la revisión y las escrituras se rechazan con un error de carga.
 - Se crean con `supabase migration new <nombre>` y se aplican con `supabase db push`.
 - Los tipos se generan con `supabase gen types typescript` hacia `src/shared/types/database.types.ts`.
@@ -347,14 +380,12 @@ Reglas:
 
 ## 13. Decisiones abiertas
 
-1. Hashing de contraseñas: bcrypt costo 12 (por defecto) vs argon2id.
-2. Flujo de recuperación manual de contraseña: reset directo por admin o script de servidor.
-3. Cadencia del cleanup de sesiones vencidas (cron diario vs al iniciar sesión).
-4. Sesiones múltiples: una por dispositivo (definido) vs límite máximo por usuario.
-5. Umbrales de rate limit: 5 intentos / 15 min (definido) vs valores a ajustar con uso real.
-6. Retención de `login_attempts`: 30 días (definido) vs otro período por privacidad.
-7. Editor de texto enriquecido: Markdown asistido o editor WYSIWYG con sanitización.
-8. Retención de revisiones: sin límite inicial por bajo volumen; revisar si crece.
-9. ¿Un editor puede publicar directo o requiere aprobación de un admin?
+1. Cadencia del cleanup de sesiones vencidas (cron diario vs al iniciar sesión).
+2. Sesiones múltiples: una por dispositivo (definido) vs límite máximo por usuario.
+3. Umbrales de rate limit: 5 intentos / 15 min (definido) vs valores a ajustar con uso real.
+4. Retención de `login_attempts`: 30 días (definido) vs otro período por privacidad.
+5. Editor de texto enriquecido: Markdown asistido o editor WYSIWYG con sanitización.
+6. Retención de revisiones: sin límite inicial por bajo volumen; revisar si crece.
+7. ¿Un editor puede publicar directo o requiere aprobación de un admin?
 10. Borrado de imágenes en uso: bloquear o permitir con confirmación.
 11. Límite definitivo de tamaño y dimensiones de imagen.

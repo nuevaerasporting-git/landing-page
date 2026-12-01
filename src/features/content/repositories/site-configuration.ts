@@ -1,5 +1,5 @@
 import type { Sections } from "@/features/content/types/site-configuration";
-import { parseStoredHeroImage } from "@/features/content/utils/validate-hero";
+import { isSectionVisibility } from "@/features/content/utils/section-visibility";
 import { getPublicClient } from "@/shared/supabase/public";
 
 export const DEFAULT_DOMAIN = "localhost:3000";
@@ -70,6 +70,9 @@ function isNumberArray(value: unknown): value is number[] {
 
 export function hasExpectedShape(value: unknown): value is Sections {
   if (!isRecord(value)) return false;
+  if (value.visibility !== undefined && !isSectionVisibility(value.visibility)) {
+    return false;
+  }
 
   const { hero, activities, membership, news, sponsors, site } = value;
 
@@ -86,10 +89,7 @@ export function hasExpectedShape(value: unknown): value is Sections {
     !hasStrings(hero.secondaryCta, ["href", "label"]) ||
     !isRecord(hero.media) ||
     typeof hero.media.label !== "string" ||
-    (hero.media.detail !== undefined && typeof hero.media.detail !== "string") ||
-    (hero.image !== undefined &&
-      hero.image !== null &&
-      !parseStoredHeroImage(hero.image))
+    (hero.media.detail !== undefined && typeof hero.media.detail !== "string")
   ) {
     return false;
   }

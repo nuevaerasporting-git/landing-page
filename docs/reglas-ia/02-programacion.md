@@ -44,7 +44,7 @@ Ya definidas:
 - **Base de datos:** Supabase (PostgreSQL).
 - **Autenticación:** propia, con tablas `users` y `sessions`. Roles `admin` y `editor` en `users`. No se usa Supabase Auth.
 - **Sesión:** cookie `silcom_session` con expiración absoluta de 12 h.
-- **Acceso a datos:** clientes de Supabase **solo de servidor** (`public` y `admin`). El cliente `admin` usa la service key y se usa solo tras las guardas del panel.
+- **Acceso a datos:** clientes de Supabase **solo de servidor** (`public` y `admin`). El cliente `admin` usa la service key para login y recuperación de contraseña antes de la sesión y para ejecutar RPC de rate limit; nunca para leer contenido protegido antes de autorizar.
 - **Storage:** Supabase Storage, bucket `media`; escrituras solo desde el servidor.
 - **ORM y SQL:** sin ORM en v1. No se usa SQL suelto en el runtime salvo las RPC documentadas.
 - **Permisos:** `admin` y `editor`, verificados en el servidor con `requireSession()` / `requireRole()`.
@@ -67,7 +67,7 @@ Si una tarea depende de una decisión pendiente, se frena y se resuelve primero.
 - **Nombres:** `camelCase` para variables y funciones, `PascalCase` para componentes y tipos, `UPPER_SNAKE_CASE` para constantes globales.
 - **Clientes de Supabase:** solo de servidor. Los clientes `public` y `admin` son módulos sin estado de sesión, por lo que pueden compartirse como módulos (`src/shared/supabase/public.ts` y `src/shared/supabase/admin.ts`). **No hay cliente de navegador.**
 - **Sesión:** propia, en la cookie `silcom_session` (`HttpOnly`, `SameSite=Lax`). La validación se hace en el servidor contra la tabla `sessions`.
-- **La service key** es solo de servidor y se usa únicamente en el cliente `admin`, después de las guardas del panel.
+- **La service key** es solo de servidor. La feature `auth` puede usarla antes de la sesión para login, recuperación de contraseña y RPC de rate limit; el acceso al contenido del panel siempre ocurre después de `requireSession()` / `requireRole()`.
 - **Datos de conexión:** siempre por variables de entorno. Nunca hardcodear.
 - **Nunca exponer entidades de ORM fuera de la capa de persistencia.** Usar mappers y DTOs.
 - **No agregar dependencias nuevas** sin justificar qué problema resuelve y por qué no alcanza con lo existente.
@@ -132,7 +132,7 @@ Problema: sin alcance, sin modelo de datos, sin criterios. Resultado inrevisable
 - **CSRF:** las mutaciones se hacen con Server Actions y la cookie es `SameSite=Lax`; no exponer rutas de mutación por GET.
 - **Open redirect:** sanitizar el parámetro `next` del login a una ruta interna.
 - **Service key:** solo de servidor, obligatoria para el panel, nunca con prefijo `NEXT_PUBLIC_`.
-- **Recuperación de contraseña:** manual/asistida por un admin en v1; sin flujo por email.
+- **Recuperación de contraseña:** flujo propio por email con Resend. Guardar solo el hash SHA-256 del token aleatorio; token de un uso con vencimiento de 30 minutos; la contraseña nueva se guarda con bcrypt costo 12 y revoca todas las sesiones. Las credenciales de Resend son solo de servidor.
 
 ## 7. Errores típicos que hay que detectar
 

@@ -16,11 +16,13 @@ import {
 import { connection } from "next/server";
 import { readPublicNewsSection } from "@/features/content/repositories/public-news";
 import { getMappedSiteContent } from "@/features/content/services/site-content";
+import { DEFAULT_SECTION_VISIBILITY } from "@/features/content/utils/section-visibility";
 import { getPublicSponsors } from "@/features/sponsors/services/get-sponsors";
 
 export default async function HomePage() {
   await connection();
   const content = await getMappedSiteContent();
+  const visibility = content?.visibility ?? DEFAULT_SECTION_VISIBILITY;
   const publicNews = await readPublicNewsSection();
   const sponsors = await getPublicSponsors();
 
@@ -36,11 +38,22 @@ export default async function HomePage() {
 
   return (
     <>
-      <HeroSection content={hero} />
-      <ActivitiesSection content={activitiesContent} items={activityItems} />
-      <MembershipSection content={membershipContent} blocks={membershipBlocks} />
-      <NewsSection content={newsContent} slots={newsSlots} items={newsItems} />
-      <SponsorsSection content={sponsorsContent} sponsors={sponsors} />
+      {visibility.hero ? <HeroSection content={hero} /> : null}
+      {visibility.activities ? (
+        <ActivitiesSection content={activitiesContent} items={activityItems} />
+      ) : null}
+      {visibility.membership ? (
+        <MembershipSection
+          content={membershipContent}
+          blocks={membershipBlocks}
+        />
+      ) : null}
+      {visibility.news ? (
+        <NewsSection content={newsContent} slots={newsSlots} items={newsItems} />
+      ) : null}
+      {visibility.sponsors ? (
+        <SponsorsSection content={sponsorsContent} sponsors={sponsors} />
+      ) : null}
     </>
   );
 }

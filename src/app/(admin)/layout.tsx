@@ -1,11 +1,28 @@
 import type { ReactNode } from "react";
+import { Suspense } from "react";
+import { logoutAction } from "@/features/auth/actions/logout";
 import { AdminNavLinks } from "@/features/content/components/admin/admin-nav-links";
+import { requireSession } from "@/features/auth/services/session";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
+    <Suspense fallback={<div aria-busy="true" className="min-h-screen bg-surface" />}>
+      <AuthenticatedAdminLayout>{children}</AuthenticatedAdminLayout>
+    </Suspense>
+  );
+}
+
+async function AuthenticatedAdminLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  await requireSession();
+
+  return (
     <div className="min-h-screen bg-surface text-ink">
       <div className="flex min-h-screen">
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-white lg:flex">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto overscroll-contain border-r border-line bg-white lg:flex">
           <div className="flex h-16 items-center gap-3 border-b border-line px-6">
             <span className="flex h-9 w-9 items-center justify-center rounded-md bg-brand text-sm font-extrabold text-white">
               NE
@@ -24,11 +41,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <AdminNavLinks />
           </div>
           <div className="border-t border-line px-6 py-4 text-xs leading-relaxed text-muted">
-            Las 6 secciones del sitio tienen edición. Patrocinadores usa su propio flujo.
+            Cinco secciones públicas editables y configuración general del sitio.
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col lg:ml-64">
           <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b border-line bg-white px-4 sm:px-6 lg:px-8">
             <details className="relative lg:hidden">
               <summary className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-md border border-line [&::-webkit-details-marker]:hidden">
@@ -58,6 +75,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
               Edición activa
             </span>
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                className="inline-flex min-h-11 items-center rounded-md border border-line px-3 text-sm font-semibold text-ink transition-colors hover:bg-surface hover:text-brand"
+              >
+                Cerrar sesión
+              </button>
+            </form>
           </header>
           <main className="flex-1 px-4 py-8 sm:px-6 lg:px-8">{children}</main>
         </div>

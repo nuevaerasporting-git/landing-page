@@ -1,8 +1,9 @@
+import { requireRole } from "@/features/auth/services/session";
 import { getActivitiesSection } from "@/features/content/services/activities";
 import { ActivitiesEditorClient } from "./activities-editor-client";
 
 export async function ActivitiesEditor() {
-  // TODO(auth): validar requireRole(["admin", "editor"])
+  await requireRole(["admin", "editor"]);
   const loaded = await getActivitiesSection();
 
   if (!loaded) {

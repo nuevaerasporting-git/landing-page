@@ -44,7 +44,3 @@ export type OperationResult = { ok: true } | { ok: false; error: string };
 export type ActivityActionResult =
   | { ok: true; section: ActivitiesSection; revision: number }
   | { ok: false; error: string };
-
-export type UploadActivityImageResult =
-  | { ok: true; path: string; publicUrl: string }
-  | { ok: false; error: string };

@@ -174,11 +174,11 @@ Cada épica tiene objetivo, alcance, fuera de alcance, historias sugeridas, crit
 
 **Objetivo:** que solo las personas autorizadas administren el sitio, con una autenticación propia y segura.
 
-**Alcance:** autenticación propia con tablas `users` y `sessions`; creación del primer administrador con hash bcrypt; login y logout como Server Actions; contraseñas con hash bcrypt costo 12 (`bcryptjs`); token de sesión de 32 bytes guardado solo como SHA-256; cookie `silcom_session` (`HttpOnly`, `Secure` en producción, `SameSite=Lax`, `Path=/`, `Max-Age=43200`); expiración absoluta de 12 h sin refresco; rate limit de login (5 fallos por email + IP en 15 minutos); roles `admin` y `editor` en `users`; guards `requireSession()` / `requireRole()` en el layout y en cada acción; registro mínimo de acciones en `audit_log` (lectura solo `admin`).
+**Alcance:** autenticación propia con tablas `users` y `sessions`; creación del primer administrador con hash bcrypt; login, logout y recuperación de contraseña por email como Server Actions; envío de enlaces con Resend; tokens de recuperación aleatorios, de un solo uso, guardados solo como SHA-256 y con vencimiento de 30 minutos; al cambiar la contraseña se invalidan todas las sesiones; contraseñas con hash bcrypt costo 12 (`bcryptjs`); token de sesión de 32 bytes guardado solo como SHA-256; cookie `silcom_session` (`HttpOnly`, `Secure` en producción, `SameSite=Lax`, `Path=/`, `Max-Age=43200`); expiración absoluta de 12 h sin refresco; rate limit de login (5 fallos por email + IP en 15 minutos) y de recuperación; roles `admin` y `editor` en `users`; guards `requireSession()` / `requireRole()` en el layout y en cada acción; registro mínimo de acciones en `audit_log` (lectura solo `admin`).
 
-**Fuera de alcance:** OAuth, doble factor (2FA), reset de contraseña por email y autogestión de usuarios por parte del club. La recuperación de contraseña en v1 es manual/asistida por un admin.
+**Fuera de alcance:** OAuth, doble factor (2FA) y autogestión de usuarios por parte del club.
 
-**Historias sugeridas:** modelar usuarios y sesiones; crear el primer admin; implementar login y logout; hashing y creación de sesión; guards de sesión y rol; rate limit; registro de auditoría; probar permisos.
+**Historias sugeridas:** modelar usuarios y sesiones; crear el primer admin; implementar login, logout y recuperación por email; hashing y creación de sesión; guards de sesión y rol; rate limit; registro de auditoría; probar permisos.
 
 **Criterios de aceptación:**
 - [ ] Sin sesión válida no se accede a ninguna ruta del panel, verificado en el servidor.
@@ -187,6 +187,8 @@ Cada épica tiene objetivo, alcance, fuera de alcance, historias sugeridas, crit
 - [ ] Los intentos fallidos de login están limitados (5 por email + IP en 15 minutos).
 - [ ] Cerrar sesión borra la sesión actual y limpia la cookie.
 - [ ] El primer administrador se crea con hash bcrypt y puede iniciar sesión.
+- [ ] Se puede solicitar un enlace por email, usarlo una sola vez dentro de 30 minutos y cambiar la contraseña.
+- [ ] El cambio de contraseña invalida todas las sesiones activas.
 - [ ] Un editor no puede ejecutar acciones de administrador.
 - [ ] Los flujos de auth y permisos tienen tests de integración/E2E.
 

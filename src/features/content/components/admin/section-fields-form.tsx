@@ -13,6 +13,7 @@ export interface SectionFormField {
 }
 export interface SectionFormGroup { legend: string; fields: SectionFormField[] }
 interface Props {
+  id?: string;
   title: string;
   description: string;
   groups: SectionFormGroup[];
@@ -40,12 +41,12 @@ function Field({ field, disabled }: { field: SectionFormField; disabled: boolean
   );
 }
 
-export function SectionFieldsForm({ title, description, groups, disabled, submitLabel, onSave, children }: Props) {
+export function SectionFieldsForm({ id, title, description, groups, disabled, submitLabel, onSave, children }: Props) {
   return (
     <section aria-labelledby="section-fields-title" className="rounded-lg border border-line bg-white p-5 sm:p-6">
       <h2 id="section-fields-title" className="text-xl font-extrabold tracking-tight">{title}</h2>
       <p className="mt-1 text-sm text-muted">{description}</p>
-      <form action={onSave} className="mt-5 space-y-5">
+      <form id={id} action={onSave} className="mt-5 space-y-5">
         {groups.map((group) => (
           <fieldset key={group.legend} className="grid gap-5 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2">
             <legend className="px-1 text-xs font-bold uppercase tracking-[0.1em] text-muted">{group.legend}</legend>

@@ -165,6 +165,20 @@ export function validateActivityCard(
     LIMITS.alt,
   );
   if (!imageAlt.ok) return imageAlt;
+  const hasImageFile =
+    value.imageFile instanceof File && value.imageFile.size > 0;
+  if (hasImageFile && value.removeImage === true) {
+    return {
+      ok: false,
+      error: "Elegí subir una imagen nueva o quitar la actual, no ambas.",
+    };
+  }
+  if (hasImageFile && imageAlt.value.length === 0) {
+    return {
+      ok: false,
+      error: "Texto alternativo es obligatorio cuando subís una imagen.",
+    };
+  }
 
   const ariaLabel = readText(
     value.consultationAriaLabel ?? "",

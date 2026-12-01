@@ -12,19 +12,9 @@ Todas las mutaciones pasan por `startTransition`, así que `isPending` deshabili
 
 ## Formulario e imagen
 
-`NewsForm` usa inputs controlados para no perder lo escrito cuando una validación del servidor falla. `ImageUploader` se renderiza como **hermano** del `<form>` porque internamente tiene su propio formulario de subida: anidarlo sería HTML inválido.
+`NewsForm` usa inputs controlados para no perder lo escrito cuando una validación del servidor falla. `ImageUploader` asocia el archivo al formulario principal y crea una vista previa local; seleccionarlo o descartarlo no modifica Storage.
 
-Después de subir, el formulario guarda tres campos ocultos:
-
-- `imagePath`: la ruta que se persiste en JSONB.
-- `uploadedImagePath`: la misma ruta, usada por el servicio para el rollback.
-- `uploadToken`: firma de la subida, con vencimiento de una hora.
-
-Los campos de `uploadedImagePath` y `uploadToken` solo se renderizan cuando hubo una subida nueva. Así, editar el texto de una noticia sin reemplazar la imagen no envía valores vacíos que el servicio rechazaría.
-
-Al editar una noticia sin subir una imagen nueva, `imagePath` llega con el valor guardado y `uploadedImagePath` / `uploadToken` quedan vacíos. El servicio no borra nada en ese caso.
-
-`ImageUploader` acepta un `uploadAction` opcional; por defecto sigue llamando a `uploadImage`, por lo que otros usos no se ven afectados. En novedades se le pasa `uploadNewsImageAction` para obtener el token.
+Al guardar una noticia nueva, el servidor valida y sube el archivo, y luego persiste su ruta. Al editar sin elegir otra imagen, conserva la ruta guardada. Si falla la escritura, elimina la carga nueva; si funciona, elimina la imagen anterior solo cuando ya no tiene referencias.
 
 ## Borrado
 

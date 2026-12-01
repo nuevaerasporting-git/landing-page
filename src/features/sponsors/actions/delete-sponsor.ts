@@ -1,5 +1,6 @@
 "use server";
 
+import { requireRole } from "@/features/auth/services/session";
 import { deleteSponsorRow } from "@/features/sponsors/repositories/sponsors";
 import { getAdminSponsor } from "@/features/sponsors/services/get-sponsors";
 import { revalidateSponsorPaths } from "@/features/sponsors/services/revalidate";
@@ -13,6 +14,7 @@ const INVALID_ERROR = "El patrocinador no es válido.";
 export async function deleteSponsor(
   formData: FormData,
 ): Promise<SponsorActionResult> {
+  await requireRole(["admin", "editor"]);
   const id = formData.get("id");
   if (typeof id !== "string" || !UUID_PATTERN.test(id)) {
     return { ok: false, error: INVALID_ERROR };

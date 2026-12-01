@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { uploadActivityImageAction } from "@/features/content/actions/activities";
 import type { ActivityCard } from "@/features/content/types/activities";
 import type { CtaLink } from "@/features/content/types/landing";
 import { ImageUploader } from "@/features/media/components/image-uploader";
@@ -26,22 +25,11 @@ export function ActivityCardForm({
   onCancel,
 }: ActivityCardFormProps) {
   const prefix = card ? `actividad-${card.id}` : "actividad-nueva";
-  const [imagePath, setImagePath] = useState(card?.image?.path ?? null);
-  const [publicUrl, setPublicUrl] = useState(card?.image?.publicUrl ?? null);
   const [imageAlt, setImageAlt] = useState(card?.image?.alt ?? "");
   const [removeImage, setRemoveImage] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  function handleUploaded(result: { path: string; publicUrl: string }) {
-    setImagePath(result.path);
-    setPublicUrl(result.publicUrl);
-    setRemoveImage(false);
-    setImageAlt((current) => current || card?.name || "Actividad");
-  }
-
   function handleRemove() {
-    setImagePath(null);
-    setPublicUrl(null);
     setRemoveImage(Boolean(card?.image));
   }
 
@@ -56,12 +44,12 @@ export function ActivityCardForm({
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
         <form
+          id={`${prefix}-form`}
           action={(formData) => onSave(formData, card === null)}
           className="space-y-5"
         >
           <input type="hidden" name="expectedRevision" value={revision} />
           {card ? <input type="hidden" name="id" value={card.id} /> : null}
-          <input type="hidden" name="imagePath" value={imagePath ?? ""} />
           <input
             type="hidden"
             name="removeImage"
@@ -197,14 +185,24 @@ export function ActivityCardForm({
           </p>
           <div className="mt-3">
             <ImageUploader
-              section="activities"
+              key={card?.image?.path ?? "no-image"}
+              formId={`${prefix}-form`}
               label="Imagen de la actividad"
-              value={publicUrl}
-              onUploaded={handleUploaded}
-              uploadAction={uploadActivityImageAction}
+              value={removeImage ? null : card?.image?.publicUrl}
               onRemove={handleRemove}
+              removeLabel="Quitar imagen"
               disabled={disabled}
             />
+            {removeImage && card?.image ? (
+              <button
+                type="button"
+                onClick={() => setRemoveImage(false)}
+                disabled={disabled}
+                className="mt-2 inline-flex min-h-11 items-center rounded-md border border-line bg-white px-4 text-sm font-semibold text-ink transition-colors hover:border-brand disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Conservar imagen actual
+              </button>
+            ) : null}
           </div>
         </div>
       </div>

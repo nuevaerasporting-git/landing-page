@@ -18,19 +18,12 @@ const INPUT_CLASS =
 
 export function SponsorForm({ mode, sponsor }: SponsorFormProps) {
   const router = useRouter();
-  const [logoPath, setLogoPath] = useState(sponsor?.logoPath ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!logoPath) {
-      setError("Subí el logo del patrocinador antes de guardar.");
-      return;
-    }
-
     const formData = new FormData(event.currentTarget);
-    formData.set("logoPath", logoPath);
     setError(null);
 
     startTransition(async () => {
@@ -51,29 +44,14 @@ export function SponsorForm({ mode, sponsor }: SponsorFormProps) {
 
   return (
     <div className="space-y-6">
-      <ImageUploader
-        section="sponsors"
-        value={sponsor?.logoUrl}
-        label="Logo del patrocinador"
-        onUploaded={(image) => {
-          setLogoPath(image.path);
-          setError(null);
-        }}
-      />
-
       <form
+        id="sponsor-form"
         onSubmit={handleSubmit}
         aria-describedby={error ? "sponsor-form-error" : undefined}
         className="space-y-5 rounded-lg border border-line bg-white p-5 sm:p-6"
         noValidate
       >
         <input type="hidden" name="id" value={sponsor?.id ?? ""} />
-        <input
-          type="hidden"
-          name="existingLogoPath"
-          value={sponsor?.logoPath ?? ""}
-        />
-        <input type="hidden" name="logoPath" value={logoPath} />
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="min-w-0">
@@ -90,6 +68,14 @@ export function SponsorForm({ mode, sponsor }: SponsorFormProps) {
               className={INPUT_CLASS}
             />
           </div>
+
+          <ImageUploader
+            formId="sponsor-form"
+            value={sponsor?.logoUrl}
+            label="Logo del patrocinador"
+            required={!sponsor}
+            disabled={isPending}
+          />
 
           <div className="min-w-0">
             <label htmlFor="sponsor-alt" className="block text-xs font-bold uppercase tracking-[0.1em] text-muted">

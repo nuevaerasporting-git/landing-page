@@ -6,6 +6,7 @@ import type {
   SiteContent,
 } from "@/features/content/types/landing";
 import type { StoredNewsItem } from "@/features/content/types/news";
+import type { SectionVisibility } from "@/features/content/utils/section-visibility";
 
 export interface ActivitiesSectionData {
   title: string;
@@ -47,6 +48,7 @@ export interface SponsorsSectionData {
 }
 
 export interface Sections {
+  visibility?: SectionVisibility;
   hero: HeroContent;
   activities: ActivitiesSectionData;
   membership: MembershipSectionData;
@@ -55,7 +57,7 @@ export interface Sections {
   site: SiteContent;
 }
 
-export type SectionKey = keyof Sections;
+export type SectionKey = Exclude<keyof Sections, "visibility">;
 
 export interface AdminSectionsSnapshot {
   sections: Sections;

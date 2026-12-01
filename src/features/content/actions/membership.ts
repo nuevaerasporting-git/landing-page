@@ -1,15 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireRole } from "@/features/auth/services/session";
 import { saveMembershipSection } from "@/features/content/services/membership";
 import type { MembershipResult } from "@/features/content/types/membership";
 
 const ADMIN_PATH = "/admin/contenido/membership";
 
-// TODO(auth): validar requireRole(["admin", "editor"])
 export async function saveMembershipSectionAction(
   formData: FormData,
 ): Promise<MembershipResult> {
+  await requireRole(["admin", "editor"]);
   const result = await saveMembershipSection({
     expectedRevision: formData.get("expectedRevision"),
     title: formData.get("title"),

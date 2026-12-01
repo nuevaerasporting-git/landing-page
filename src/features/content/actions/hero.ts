@@ -1,15 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireRole } from "@/features/auth/services/session";
 import { saveHeroSection } from "@/features/content/services/hero";
 import type { HeroResult } from "@/features/content/types/hero";
 
 const ADMIN_PATH = "/admin/contenido/hero";
 
-// TODO(auth): validar requireRole(["admin", "editor"])
 export async function saveHeroSectionAction(
   formData: FormData,
 ): Promise<HeroResult> {
+  await requireRole(["admin", "editor"]);
   const result = await saveHeroSection({
     expectedRevision: formData.get("expectedRevision"),
     eyebrow: formData.get("eyebrow"),
@@ -23,9 +24,8 @@ export async function saveHeroSectionAction(
     note: formData.get("note"),
     mediaLabel: formData.get("mediaLabel"),
     mediaDetail: formData.get("mediaDetail"),
-    imagePath: formData.get("imagePath"),
-    imagePublicUrl: formData.get("imagePublicUrl"),
     imageAlt: formData.get("imageAlt"),
+    imageFile: formData.get("image"),
     removeImage: formData.get("removeImage") === "true",
   });
 

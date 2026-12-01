@@ -57,7 +57,7 @@ Si la tarea no está en la documentación, no se inventa: se pregunta.
 - `params`, `searchParams`, `cookies()` y `headers()` son asíncronos: siempre `await`.
 - Server Components por defecto. Usar componentes cliente solo cuando haya interacción real.
 - `app/` compone rutas y layouts. La lógica de negocio vive en `src/features/`.
-- Las Server Actions verifican sesión, rol y validación de datos, aunque el layout ya lo haya hecho.
+- Las Server Actions privadas verifican sesión, rol y validación de datos, aunque el layout ya lo haya hecho. Login y recuperación son públicas y validan credenciales/tokens y límites de intentos en el servidor.
 - Para autorizar usar `requireSession()` / `requireRole()` en el servidor. **No existen `getUser()` ni `getSession()`**: no hay Supabase Auth.
 - Cada route group define `loading.tsx` y `error.tsx` cuando consulta datos.
 - No duplicar lógica entre `app/` y `features/`.
@@ -83,7 +83,7 @@ Si la tarea no está en la documentación, no se inventa: se pregunta.
 - El sitio público lee las vistas `published_content`, `public_site_settings` y `public_media`. Nunca `draft_content` ni columnas internas.
 - Las vistas son `security definer` propiedad de `postgres`, con columnas seguras y filtros; **la vista es el límite de seguridad público**.
 - La publicación de contenido se hace con la RPC atómica `publish_content_block(block_id uuid, actor_id uuid)`. Revocar ejecución de `public`/`anon`/`authenticated` y otorgar solo a `service_role`; el servidor verifica el rol antes de llamarla.
-- La `secret key` / service role es **obligatoria en el servidor** para el panel y **nunca** se usa en el navegador. Sin prefijo `NEXT_PUBLIC_`.
+- La `secret key` / service role es **obligatoria en el servidor** y **nunca** se usa en el navegador. La feature `auth` puede usarla antes de la sesión para login, recuperación de contraseña y RPC de rate limit; los datos del panel se consultan después de autorizar.
 - Toda validación se hace en el servidor. La validación del cliente es solo experiencia de usuario.
 - **Storage:** bucket `media`, máximo 5 MB, solo JPEG, PNG, WebP y AVIF. **No SVG.** Las escrituras se hacen **solo desde el servidor** (Server Actions con service role). No hay políticas de storage para `authenticated`.
 
@@ -99,7 +99,7 @@ Si la tarea no está en la documentación, no se inventa: se pregunta.
 - **Logout:** borra la fila de `sessions` actual y limpia la cookie.
 - **Sesiones múltiples:** una por dispositivo; el logout afecta solo a la sesión actual.
 - **Roles:** `admin` y `editor`, verificados en el servidor. Un editor no ejecuta acciones de admin. La auditoría es solo `admin`.
-- **Recuperación de contraseña:** manual/asistida por un admin en v1. Sin email, sin flujo de reset propio.
+- **Recuperación de contraseña:** flujo propio por email con Resend; token aleatorio de un solo uso, SHA-256 en DB y vencimiento de 30 minutos. Al cambiar la contraseña se revocan todas las sesiones. Configuración de correo solo en el servidor.
 - **Autorización:** `requireSession()` / `requireRole()` en el layout del panel y en cada Server Action. Las rutas sin permiso responden 404.
 
 ## Arquitectura y organización
@@ -183,7 +183,7 @@ Si la tarea no está en la documentación, no se inventa: se pregunta.
 - Testear comportamiento, no implementación.
 - Los flujos críticos del panel (login, edición, publicación, permisos) llevan tests de integración o E2E.
 - Los tests de auth deben cubrir: verificación de contraseña, hash del token, expiración de sesión, rate limit y chequeo de roles.
-- Todavía no hay framework de tests configurado. Antes de agregar tests, definir y documentar la herramienta.
+- Vitest está configurado para pruebas unitarias y de servicios. Los flujos de autenticación con base de datos real requieren QA de integración.
 
 ## Code quality
 
@@ -247,7 +247,7 @@ pnpm dlx supabase gen types typescript --project-id <ref> > src/shared/types/dat
 
 Si el CLI queda instalado como dependencia de desarrollo, usar el script del repo (`pnpm db:push`, `pnpm db:types`).
 
-Para sembrar el primer administrador se inserta un `password_hash` bcrypt válido (nunca texto plano). El script de seed/hash queda **a definir en la Épica 7**; no inventar una ruta de script que todavía no existe.
+Para crear el primer administrador, ejecutar `pnpm run auth:hash-password` en una terminal interactiva y usar el hash resultante en el `INSERT` documentado en `src/features/auth/auth.md`. Nunca insertar texto plano.
 
 ## Definition of Done
 

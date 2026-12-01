@@ -20,6 +20,10 @@ export function MembershipEditorClient({ section, revision: initialRevision }: P
   const [isPending, startTransition] = useTransition();
   const blocksJson = useMemo(() => JSON.stringify(blocks), [blocks]);
 
+  if (revision !== initialRevision) {
+    setRevision(initialRevision);
+  }
+
   function updateBlock(index: number, field: "title" | "description", value: string) {
     setBlocks((items) => items.map((block, i) => (i === index ? { ...block, [field]: value } : block)));
   }

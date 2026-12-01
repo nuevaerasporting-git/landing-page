@@ -1,19 +1,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireRole } from "@/features/auth/services/session";
 import { saveSiteSection } from "@/features/content/services/site";
 import type { SiteResult } from "@/features/content/types/site";
 
 const ADMIN_PATH = "/admin/contenido/site";
 
-// TODO(auth): validar requireRole(["admin", "editor"])
 export async function saveSiteSectionAction(formData: FormData): Promise<SiteResult> {
+  await requireRole(["admin", "editor"]);
   const result = await saveSiteSection({
     expectedRevision: formData.get("expectedRevision"),
     metadataTitle: formData.get("metadataTitle"),
     metadataDescription: formData.get("metadataDescription"),
     navigation: formData.get("navigation"),
     wordmarkSrc: formData.get("wordmarkSrc"),
+    wordmarkImageFile: formData.get("image"),
     wordmarkAlt: formData.get("wordmarkAlt"),
     wordmarkWidth: formData.get("wordmarkWidth"),
     wordmarkHeight: formData.get("wordmarkHeight"),

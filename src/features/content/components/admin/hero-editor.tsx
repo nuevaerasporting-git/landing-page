@@ -1,8 +1,9 @@
+import { requireRole } from "@/features/auth/services/session";
 import { getHeroSection } from "@/features/content/services/hero";
 import { HeroEditorClient } from "./hero-editor-client";
 
 export async function HeroEditor() {
-  // TODO(auth): validar requireRole(["admin", "editor"])
+  await requireRole(["admin", "editor"]);
   const loaded = await getHeroSection();
 
   if (!loaded) {

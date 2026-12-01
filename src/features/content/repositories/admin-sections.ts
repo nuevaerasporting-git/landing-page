@@ -50,13 +50,24 @@ export async function writeAdminSection<K extends SectionKey>(
   label: string,
   expectedRevision: number,
 ): Promise<OperationResult> {
+  return writeAdminSections(
+    { ...sections, [key]: value },
+    label,
+    expectedRevision,
+  );
+}
+
+export async function writeAdminSections(
+  sections: Sections,
+  label: string,
+  expectedRevision: number,
+): Promise<OperationResult> {
   const writeError = `No se pudo guardar la sección ${label}.`;
   const logLabel = label.toLowerCase();
-  const nextSections: Sections = { ...sections, [key]: value };
   try {
     const { data, error } = await getAdminClient()
       .from(TABLE)
-      .update({ sections: nextSections, revision: expectedRevision + 1 })
+      .update({ sections, revision: expectedRevision + 1 })
       .eq("domain", getSiteDomain())
       .eq("revision", expectedRevision)
       .select("uuid");

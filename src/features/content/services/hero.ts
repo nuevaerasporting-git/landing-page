@@ -10,8 +10,15 @@ import {
   SECTIONS_CONFLICT_ERROR,
   SECTIONS_REVISION_ERROR,
 } from "@/features/content/utils/section-revision";
-import { validateHeroSection } from "@/features/content/utils/validate-hero";
+import {
+  validateHeroImageAlt,
+  validateHeroSection,
+} from "@/features/content/utils/validate-hero";
 import { removeHeroImageIfUnreferenced } from "@/features/media/services/image-cleanup";
+import {
+  removeUploadedImage,
+  uploadImageFile,
+} from "@/features/media/services/upload-image";
 
 const INVALID_IMAGE_ERROR =
   "La imagen seleccionada no es válida. Volvé a subirla.";
@@ -43,8 +50,18 @@ export async function saveHeroSection(input: unknown): Promise<HeroResult> {
   const parsed = validateHeroSection(input, currentImage);
   if (!parsed.ok) return parsed;
 
+  const imageFile = readImageFile(input);
+  let uploaded: { path: string; publicUrl: string } | null = null;
   let image = parsed.value.image;
-  if (image && currentImage && image.path === currentImage.path) {
+
+  if (imageFile) {
+    const alt = validateHeroImageAlt(input);
+    if (!alt.ok) return alt;
+    const result = await uploadImageFile(imageFile, "hero");
+    if (!result.ok) return result;
+    uploaded = result;
+    image = { ...result, alt: alt.value };
+  } else if (image && currentImage && image.path === currentImage.path) {
     if (image.publicUrl !== currentImage.publicUrl) {
       return { ok: false, error: INVALID_IMAGE_ERROR };
     }
@@ -71,8 +88,8 @@ export async function saveHeroSection(input: unknown): Promise<HeroResult> {
   );
 
   if (!written.ok) {
-    if (image && image.path !== currentImage?.path) {
-      await removeHeroImageIfUnreferenced(image.path, image.publicUrl);
+    if (uploaded) {
+      await removeUploadedImage(uploaded.path, "hero");
     }
     return written;
   }
@@ -82,4 +99,17 @@ export async function saveHeroSection(input: unknown): Promise<HeroResult> {
   }
 
   return { ok: true, section, revision: expectedRevision + 1 };
+}
+
+function readImageFile(value: unknown): File | null {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("imageFile" in value) ||
+    !(value.imageFile instanceof File) ||
+    value.imageFile.size === 0
+  ) {
+    return null;
+  }
+  return value.imageFile;
 }

@@ -9,7 +9,7 @@
 
 Un test vale por el caso que cubre, no por la cantidad de líneas. La IA no decide qué es importante para el club: eso sale del criterio de aceptación de cada tarea.
 
-> Nota: el proyecto todavía no tiene framework de tests configurado. Antes de la primera tarea de testeo hay que definirlo y documentarlo. La recomendación inicial es Vitest para unitarias/integración y Playwright para los flujos del panel.
+> Vitest está configurado para pruebas unitarias y de servicios (`pnpm test`). Los flujos de auth con base de datos real todavía requieren QA de integración; Playwright queda pendiente.
 
 ## 2. De criterio de aceptación a test
 
@@ -33,6 +33,7 @@ Todo test nace de una condición verificable. Si la tarea no tiene criterio de a
 
 ### Unitarias
 
+- Autenticación: política de contraseñas, hash/verificación bcrypt, token de sesión, expiración, destino `next` y permisos por rol.
 - Validaciones y utilidades (fechas, texto, formatos).
 - Mappers entre persistencia y DTOs.
 - Reglas de negocio puras.
@@ -102,7 +103,20 @@ Problema: no define casos, prioridades ni criterios. Genera tests de relleno que
 
 Además de los tests, antes de entregar el panel se prueba a mano:
 
+- Aplicar las migraciones y crear el primer admin usando el hash local; verificar que no hay registro público.
+- Login correcto crea cookie `HttpOnly`, `SameSite=Lax` y `Secure` en producción; errores de credenciales y rate limit muestran el mismo mensaje.
+- La sesión deja de ser válida a las 12 h absolutas, aunque haya navegación; logout revoca solo la sesión actual.
+- Sin sesión, todas las rutas del panel redirigen a login; cada Server Action también rechaza solicitudes sin permiso.
+- Un editor no puede ejecutar acciones exclusivas de admin.
+- [ ] Si `visibility` todavía no existe en la configuración, las cinco secciones públicas se muestran como visibles.
+- [ ] Ocultar cada sección desde su pantalla del panel la quita de la portada; mostrarla otra vez la restaura sin perder el contenido editado.
+- [ ] Los enlaces del header y footer no apuntan a secciones ocultas; los CTA que apuntaban a una sección oculta llevan a Contacto.
+- [ ] El dashboard muestra el estado guardado de cada sección y muestra «Estado no disponible» si no puede leer la configuración.
+- [ ] Con dos pantallas abiertas, un cambio de visibilidad en una hace que una escritura con revisión vieja en la otra se rechace; al recargar, se puede reintentar sin perder cambios guardados.
+- [ ] Si falla la lectura pública de la configuración, el sitio muestra el contenido fallback con las secciones visibles.
+- [ ] Crear, editar y borrar elementos de Actividades, Novedades y Patrocinadores; recargar y verificar que el resultado persiste.
 - [ ] Login con credenciales válidas y con credenciales inválidas (mensaje genérico).
+- [ ] Recuperación por email: correo desconocido, rate limit, envío del enlace, vencimiento y uso único del token, política de contraseña y revocación de sesiones.
 - [ ] Sesión expirada (12 h): el panel redirige a login y no permite operar.
 - [ ] Rate limit: tras 5 intentos fallidos por email + IP en 15 minutos, el login se bloquea.
 - [ ] Cookie de sesión con flags correctos (`HttpOnly`, `SameSite=Lax`, `Secure` en producción).
@@ -110,7 +124,11 @@ Además de los tests, antes de entregar el panel se prueba a mano:
 - [ ] Un usuario sin permisos no ve ni accede a rutas restringidas.
 - [ ] Crear, editar y publicar contenido; verificar el resultado en el sitio público.
 - [ ] Estado vacío y estado con datos.
-- [ ] Carga de imagen válida y archivo inválido (tipo y tamaño).
+- [ ] Seleccionar una imagen muestra una vista previa local y no crea archivos en Storage hasta guardar.
+- [ ] Cancelar o descartar la selección conserva la imagen guardada.
+- [ ] Reemplazar la imagen en Hero, Actividades, Novedades, Patrocinadores y Marca; comprobar que la anterior se elimina solo después de guardar.
+- [ ] Simular un error de guardado y comprobar que la imagen anterior sigue disponible y la carga nueva no queda almacenada.
+- [ ] Rechazar archivos inválidos (tipo y tamaño); comprobar JPEG, PNG, WebP y AVIF.
 - [ ] Mensajes de error claros y en español.
 - [ ] Recargar la página sin perder el estado esperado.
 - [ ] Uso completo desde el celular.

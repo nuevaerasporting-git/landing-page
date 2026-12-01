@@ -1,8 +1,9 @@
+import { requireRole } from "@/features/auth/services/session";
 import { getSiteSection } from "@/features/content/services/site";
 import { SiteEditorClient } from "./site-editor-client";
 
 export async function SiteEditor() {
-  // TODO(auth): validar requireRole(["admin", "editor"])
+  await requireRole(["admin", "editor"]);
   const loaded = await getSiteSection();
 
   if (!loaded) {

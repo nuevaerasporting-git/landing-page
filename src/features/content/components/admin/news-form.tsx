@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { uploadNewsImageAction } from "@/features/content/actions/news";
 import type { NewsItem } from "@/features/content/types/news";
 import { ImageUploader } from "@/features/media/components/image-uploader";
-import type { UploadedImageDetails } from "@/features/media/types/media";
 
 interface NewsFormProps {
   item: NewsItem | null;
@@ -28,21 +26,12 @@ export function NewsForm({
   const [publishedAt, setPublishedAt] = useState(item?.publishedAt ?? "");
   const [description, setDescription] = useState(item?.description ?? "");
   const [instagramUrl, setInstagramUrl] = useState(item?.instagramUrl ?? "");
-  const [imagePath, setImagePath] = useState(item?.imagePath ?? "");
-  const [uploadedImagePath, setUploadedImagePath] = useState("");
-  const [uploadToken, setUploadToken] = useState("");
 
   const headingId = item ? "news-form-edit-title" : "news-form-create-title";
 
-  function handleUploaded(result: UploadedImageDetails) {
-    setImagePath(result.path);
-    setUploadedImagePath(result.path);
-    setUploadToken(result.uploadToken ?? "");
-  }
-
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isPending || imagePath.length === 0) return;
+    if (isPending) return;
     onSubmit(new FormData(event.currentTarget));
   }
 
@@ -59,7 +48,7 @@ export function NewsForm({
           <p className="mt-1 text-sm text-muted">
             {item
               ? "El identificador se conserva al guardar."
-              : "Completá los datos y subí una imagen."}
+              : "Completá los datos y seleccioná una imagen; se subirá al guardar."}
           </p>
         </div>
         <button
@@ -73,16 +62,9 @@ export function NewsForm({
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
-        <form onSubmit={handleSubmit} aria-busy={isPending} className="space-y-5">
+        <form id="news-form" onSubmit={handleSubmit} aria-busy={isPending} className="space-y-5">
           <input type="hidden" name="expectedRevision" value={revision} />
           {item ? <input type="hidden" name="id" value={item.id} /> : null}
-          <input type="hidden" name="imagePath" value={imagePath} />
-          {uploadedImagePath ? (
-            <input type="hidden" name="uploadedImagePath" value={uploadedImagePath} />
-          ) : null}
-          {uploadToken ? (
-            <input type="hidden" name="uploadToken" value={uploadToken} />
-          ) : null}
 
           <div>
             <label htmlFor="news-title" className="text-xs font-bold uppercase tracking-[0.1em] text-muted">
@@ -150,27 +132,20 @@ export function NewsForm({
 
           <button
             type="submit"
-            disabled={isPending || imagePath.length === 0}
+            disabled={isPending}
             aria-busy={isPending}
             className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand px-4 text-sm font-semibold text-white transition-colors hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isPending ? "Guardando…" : item ? "Guardar cambios" : "Crear noticia"}
           </button>
-
-          {imagePath.length === 0 ? (
-            <p className="text-xs text-muted">
-              Subí una imagen antes de guardar la noticia.
-            </p>
-          ) : null}
         </form>
 
         <ImageUploader
-          section="news"
+          formId="news-form"
           value={item?.imagePublicUrl ?? null}
-          onUploaded={handleUploaded}
           label="Imagen de la noticia"
           disabled={isPending}
-          uploadAction={uploadNewsImageAction}
+          required={!item}
         />
       </div>
     </section>

@@ -34,6 +34,10 @@ export function ActivitiesEditorClient({
   const [isCreating, setIsCreating] = useState(false);
   const [isPending, startTransition] = useTransition();
 
+  if (revision !== initialRevision) {
+    setRevision(initialRevision);
+  }
+
   function applyResult(result: ActivityActionResult, successText: string) {
     if (result.ok) {
       setCurrent(result.section);

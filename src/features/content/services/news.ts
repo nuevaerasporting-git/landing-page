@@ -14,7 +14,6 @@ import type {
   NewsMutationResult,
   NewsReadResult,
 } from "@/features/content/types/news";
-import { verifyNewsUploadToken } from "@/features/content/utils/news-upload-token";
 import {
   readExpectedRevision,
   SECTIONS_CONFLICT_ERROR,
@@ -30,48 +29,16 @@ import {
   removeIfUnreferenced,
   rollbackUpload,
 } from "@/features/media/services/image-cleanup";
+import { uploadImageFile } from "@/features/media/services/upload-image";
 
 export type NewsHeaderResult =
   | { ok: true; revision: number }
   | { ok: false; error: string };
 
 const MISSING_ERROR = "No se encontró la noticia.";
-const INVALID_UPLOAD_ERROR = "La imagen subida no es válida. Volvé a subirla.";
-const MISMATCH_ERROR =
-  "La imagen subida no coincide con la imagen de la noticia. Volvé a subirla.";
-
-interface UploadHint {
-  verifiedPath: string | null;
-  error?: string;
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function readTextHint(input: unknown, key: string): string | null {
-  if (!isRecord(input)) return null;
-  const value = input[key];
-  return typeof value === "string" ? value : null;
-}
-
-function resolveUploadHint(input: unknown): UploadHint {
-  const uploaded = readTextHint(input, "uploadedImagePath");
-  const imagePath = readTextHint(input, "imagePath");
-  const token = readTextHint(input, "uploadToken");
-
-  if (uploaded === null && token === null) return { verifiedPath: null };
-  if (uploaded === null || token === null) {
-    return { verifiedPath: null, error: INVALID_UPLOAD_ERROR };
-  }
-  if (!isNewsImagePath(uploaded) || !verifyNewsUploadToken(uploaded, token)) {
-    return { verifiedPath: null, error: INVALID_UPLOAD_ERROR };
-  }
-  if (uploaded !== imagePath) {
-    return { verifiedPath: uploaded, error: MISMATCH_ERROR };
-  }
-
-  return { verifiedPath: uploaded };
 }
 
 async function publicUrlFor(path: string): Promise<string> {
@@ -91,14 +58,6 @@ async function rollbackUploadIfNeeded(path: string | null): Promise<void> {
 async function cleanupImage(path: string): Promise<void> {
   if (!isNewsImagePath(path)) return;
   await removeIfUnreferenced(path, await publicUrlFor(path));
-}
-
-async function rejectMutation(
-  result: NewsMutationResult,
-  verifiedPath: string | null,
-): Promise<NewsMutationResult> {
-  await rollbackUploadIfNeeded(verifiedPath);
-  return result;
 }
 
 export async function getPublicNewsSection(): Promise<NewsReadResult> {
@@ -140,27 +99,29 @@ export async function saveNewsHeader(input: unknown): Promise<NewsHeaderResult> 
 }
 
 export async function createNews(input: unknown): Promise<NewsMutationResult> {
-  const upload = resolveUploadHint(input);
-  if (upload.error) {
-    return rejectMutation({ ok: false, error: upload.error }, upload.verifiedPath);
-  }
-
   const expectedRevision = readExpectedRevision(input);
   if (expectedRevision === null) {
-    return rejectMutation(
-      { ok: false, error: SECTIONS_REVISION_ERROR },
-      upload.verifiedPath,
-    );
+    return { ok: false, error: SECTIONS_REVISION_ERROR };
   }
 
-  const parsed = validateNewsDraft(input);
+  const imageFile = readImageFile(input);
+  if (!imageFile) {
+    return { ok: false, error: "Subí una imagen antes de guardar la noticia." };
+  }
+
+  const upload = await uploadImageFile(imageFile, "news");
+  if (!upload.ok) return upload;
+
+  const parsed = validateNewsDraft(withImagePath(input, upload.path));
   if (!parsed.ok) {
-    return rejectMutation(parsed, upload.verifiedPath);
+    await rollbackUploadIfNeeded(upload.path);
+    return parsed;
   }
 
   const result = await createNewsItem(parsed.value, expectedRevision);
   if (!result.ok) {
-    return rejectMutation(result, upload.verifiedPath);
+    await rollbackUploadIfNeeded(upload.path);
+    return result;
   }
 
   return result;
@@ -170,47 +131,39 @@ export async function updateNews(
   id: unknown,
   input: unknown,
 ): Promise<NewsMutationResult> {
-  const upload = resolveUploadHint(input);
-  if (upload.error) {
-    return rejectMutation({ ok: false, error: upload.error }, upload.verifiedPath);
-  }
-
   const expectedRevision = readExpectedRevision(input);
   if (expectedRevision === null) {
-    return rejectMutation(
-      { ok: false, error: SECTIONS_REVISION_ERROR },
-      upload.verifiedPath,
-    );
-  }
-
-  const parsed = validateNewsDraft(input);
-  if (!parsed.ok) {
-    return rejectMutation(parsed, upload.verifiedPath);
+    return { ok: false, error: SECTIONS_REVISION_ERROR };
   }
 
   const idResult = validateNewsId(id);
-  if (!idResult.ok) {
-    return rejectMutation(idResult, upload.verifiedPath);
-  }
+  if (!idResult.ok) return idResult;
 
   const current = await getAdminNewsSection();
-  if (!current.ok) {
-    return rejectMutation(current, upload.verifiedPath);
-  }
+  if (!current.ok) return current;
 
   const previous = current.section.items.find(
     (item) => item.id === idResult.value,
   );
-  if (!previous) {
-    return rejectMutation(
-      { ok: false, error: MISSING_ERROR },
-      upload.verifiedPath,
-    );
+  if (!previous) return { ok: false, error: MISSING_ERROR };
+
+  const imageFile = readImageFile(input);
+  const upload = imageFile
+    ? await uploadImageFile(imageFile, "news")
+    : null;
+  if (upload && !upload.ok) return upload;
+  const imagePath = upload?.ok ? upload.path : previous.imagePath;
+
+  const parsed = validateNewsDraft(withImagePath(input, imagePath));
+  if (!parsed.ok) {
+    if (upload?.ok) await rollbackUploadIfNeeded(upload.path);
+    return parsed;
   }
 
   const result = await updateNewsItem(idResult.value, parsed.value, expectedRevision);
   if (!result.ok) {
-    return rejectMutation(result, upload.verifiedPath);
+    if (upload?.ok) await rollbackUploadIfNeeded(upload.path);
+    return result;
   }
 
   if (previous.imagePath !== parsed.value.imagePath) {
@@ -218,6 +171,21 @@ export async function updateNews(
   }
 
   return result;
+}
+
+function readImageFile(input: unknown): File | null {
+  if (
+    !isRecord(input) ||
+    !(input.imageFile instanceof File) ||
+    input.imageFile.size === 0
+  ) {
+    return null;
+  }
+  return input.imageFile;
+}
+
+function withImagePath(input: unknown, imagePath: string): unknown {
+  return isRecord(input) ? { ...input, imagePath } : input;
 }
 
 export async function deleteNews(

@@ -20,6 +20,7 @@ import type { CtaLink } from "@/features/content/types/landing";
 import type { Sections } from "@/features/content/types/site-configuration";
 import {
   readExpectedRevision,
+  SECTIONS_CONFLICT_ERROR,
   SECTIONS_REVISION_ERROR,
 } from "@/features/content/utils/section-revision";
 import {
@@ -27,6 +28,7 @@ import {
   validateActivityCard,
   validateCardId,
 } from "@/features/content/utils/validate-activities";
+import { uploadImageFile } from "@/features/media/services/upload-image";
 
 interface LoadedActivities {
   section: ActivitiesSection;
@@ -73,15 +75,25 @@ export async function createCard(input: unknown): Promise<ActivityActionResult> 
 
   const loaded = await loadActivities();
   if (!loaded.ok) return loaded;
+  if (loaded.value.revision !== expectedRevision) {
+    return { ok: false, error: SECTIONS_CONFLICT_ERROR };
+  }
 
   const parsed = validateActivityCard(input, loaded.value.section.cardCta);
   if (!parsed.ok) return parsed;
 
+  const uploaded = await uploadCardImage(input);
+  if (!uploaded.ok) return uploaded;
+  const draft = {
+    ...parsed.value,
+    imagePath: uploaded.value?.path ?? parsed.value.imagePath,
+  };
+
   let card: ActivityCard;
   try {
-    card = buildCard(parsed.value, null);
+    card = buildCard(draft, null);
   } catch {
-    if (parsed.value.imagePath) await rollbackUpload(parsed.value.imagePath);
+    if (uploaded.value) await rollbackUpload(uploaded.value.path);
     return { ok: false, error: PREPARE_ERROR };
   }
 
@@ -93,7 +105,7 @@ export async function createCard(input: unknown): Promise<ActivityActionResult> 
     loaded.value.sections,
     expectedRevision,
     section,
-    parsed.value.imagePath,
+    uploaded.value?.path ?? null,
   );
 }
 
@@ -112,6 +124,9 @@ export async function updateCard(input: unknown): Promise<ActivityActionResult> 
 
   const loaded = await loadActivities();
   if (!loaded.ok) return loaded;
+  if (loaded.value.revision !== expectedRevision) {
+    return { ok: false, error: SECTIONS_CONFLICT_ERROR };
+  }
 
   const existing = loaded.value.section.items.find(
     (item) => item.id === idResult.value,
@@ -123,11 +138,18 @@ export async function updateCard(input: unknown): Promise<ActivityActionResult> 
   const parsed = validateActivityCard(input, loaded.value.section.cardCta);
   if (!parsed.ok) return parsed;
 
+  const uploaded = await uploadCardImage(input);
+  if (!uploaded.ok) return uploaded;
+  const draft = {
+    ...parsed.value,
+    imagePath: uploaded.value?.path ?? parsed.value.imagePath,
+  };
+
   let card: ActivityCard;
   try {
-    card = buildCard(parsed.value, existing);
+    card = buildCard(draft, existing);
   } catch {
-    if (parsed.value.imagePath) await rollbackUpload(parsed.value.imagePath);
+    if (uploaded.value) await rollbackUpload(uploaded.value.path);
     return { ok: false, error: PREPARE_ERROR };
   }
 
@@ -142,17 +164,36 @@ export async function updateCard(input: unknown): Promise<ActivityActionResult> 
     loaded.value.sections,
     expectedRevision,
     section,
-    parsed.value.imagePath,
+    uploaded.value?.path ?? null,
   );
   if (!result.ok) return result;
 
   const imageWillChange =
-    parsed.value.imagePath !== null || parsed.value.removeImage;
+    uploaded.value !== null || parsed.value.removeImage;
   if (existing.image && imageWillChange) {
     await removeIfUnreferenced(existing.image.path, existing.image.publicUrl);
   }
 
   return result;
+}
+
+async function uploadCardImage(
+  input: unknown,
+): Promise<
+  | { ok: true; value: { path: string; publicUrl: string } | null }
+  | { ok: false; error: string }
+> {
+  if (
+    !isRecord(input) ||
+    !(input.imageFile instanceof File) ||
+    input.imageFile.size === 0
+  ) {
+    return { ok: true, value: null };
+  }
+
+  const result = await uploadImageFile(input.imageFile, "activities");
+  if (!result.ok) return result;
+  return { ok: true, value: result };
 }
 
 export async function deleteCard(input: unknown): Promise<ActivityActionResult> {
@@ -264,6 +305,8 @@ function buildCard(
       publicUrl: getImagePublicUrl(draft.imagePath),
       alt: draft.imageAlt || draft.name,
     };
+  } else if (image) {
+    image = { ...image, alt: draft.imageAlt || draft.name };
   }
 
   return {

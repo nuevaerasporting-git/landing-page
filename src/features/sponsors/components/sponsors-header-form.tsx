@@ -25,6 +25,10 @@ export function SponsorsHeaderForm({
   const [revision, setRevision] = useState(initialRevision);
   const [isPending, startTransition] = useTransition();
 
+  if (revision !== initialRevision) {
+    setRevision(initialRevision);
+  }
+
   function handleSave(formData: FormData) {
     startTransition(async () => {
       try {

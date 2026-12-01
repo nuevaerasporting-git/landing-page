@@ -47,11 +47,27 @@ function readImage(
   value: Record<string, unknown>,
   currentImage: ActivityImage | null,
 ): FieldResult<ActivityImage | null> {
+  const hasNewImage =
+    value.imageFile instanceof File && value.imageFile.size > 0;
+  if (hasNewImage && value.removeImage === true) {
+    return {
+      ok: false,
+      error: "Elegí subir una imagen nueva o quitar la actual, no ambas.",
+    };
+  }
   if (value.removeImage === true) return { ok: true, value: null };
+  if (hasNewImage) {
+    const alt = validateHeroImageAlt(value);
+    if (!alt.ok) return alt;
+    return { ok: true, value: currentImage };
+  }
 
   const rawPath = value.imagePath;
   if (rawPath === undefined || rawPath === null || rawPath === "") {
-    return { ok: true, value: currentImage };
+    if (!currentImage) return { ok: true, value: null };
+    const alt = validateHeroImageAlt(value);
+    if (!alt.ok) return alt;
+    return { ok: true, value: { ...currentImage, alt: alt.value } };
   }
 
   const path = readText(rawPath, "Imagen", IMAGE_PATH_MAX);
@@ -81,6 +97,13 @@ function readImage(
     ok: true,
     value: { path: path.value, publicUrl: publicUrl.value, alt: alt.value },
   };
+}
+
+export function validateHeroImageAlt(value: unknown): FieldResult<string> {
+  if (!isRecord(value)) {
+    return { ok: false, error: "No se recibieron los datos de la portada." };
+  }
+  return readRequiredText(value.imageAlt, "Texto alternativo", IMAGE_ALT_MAX);
 }
 
 function readCta(value: Record<string, unknown>, prefix: string, label: string) {

@@ -1,0 +1,67 @@
+schema: spec-driven
+
+context: |
+  Project: landing-page (Silcom institutional site, Maria Teresa, Santa Fe)
+  Stack: Next.js 16.4.6 App Router, React 19.3, TypeScript strict, Tailwind CSS 4.3, Supabase (@supabase/supabase-js server-only), pnpm 11.
+  Architecture: Modular monolith, vertical slice in src/features/{auth,content,settings,media,audit}; app/ composes routes; shared/supabase has server-only public/admin clients; no ORM, no Supabase Auth.
+  Conventions: English code/commits, Spanish es-AR UI/docs; kebab-case folders; max 300 lines/file; no secrets; mobile-first WCAG AA.
+  Testing: No test framework configured (pnpm lint/build only). Strict TDD disabled until tooling is added.
+
+strict_tdd: false
+
+testing:
+  runner:
+    command: ""
+    framework: "not configured"
+  layers:
+    unit:
+      available: false
+      tool: "—"
+    integration:
+      available: false
+      tool: "—"
+    e2e:
+      available: false
+      tool: "—"
+  coverage:
+    available: false
+    command: "—"
+  quality:
+    linter:
+      available: true
+      command: "pnpm lint"
+    type_checker:
+      available: true
+      command: "pnpm build (tsc via next build)"
+    formatter:
+      available: false
+      command: "—"
+
+rules:
+  proposal:
+    - Include rollback plan for risky changes
+    - Respect repo contracts in AGENTS.md and docs/ before proposing scope
+  specs:
+    - Use Given/When/Then for scenarios
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY)
+  design:
+    - Include sequence diagrams for complex flows
+    - Document architecture decisions with rationale
+    - Account for server-only Supabase, custom auth, and RLS constraints
+  tasks:
+    - Group by phase, use hierarchical numbering
+    - Keep tasks completable in one session
+    - Keep review units under 400 lines per delivery strategy
+  apply:
+    - Follow existing code patterns and AGENTS.md constraints
+    - Do not expose service keys, session tokens, or internal DB columns
+    - tdd: false
+    - test_command: ""
+  verify:
+    - test_command: ""
+    - build_command: "pnpm build"
+    - lint_command: "pnpm lint"
+    - coverage_threshold: 0
+  archive:
+    - Warn before merging destructive deltas
+    - Update docs/manual when behavior or operations change

@@ -36,10 +36,22 @@ export async function removeHeroImageIfUnreferenced(
   await removeWhenUnreferenced(path, publicUrl, "hero");
 }
 
+export async function removeSiteImageIfUnreferenced(
+  path: string,
+  publicUrl: string,
+): Promise<void> {
+  if (!isSiteImagePath(path)) {
+    console.warn("[site] Refusing to remove an invalid image path");
+    return;
+  }
+
+  await removeWhenUnreferenced(path, publicUrl, "site");
+}
+
 async function removeWhenUnreferenced(
   path: string,
   publicUrl: string,
-  section: "news" | "hero",
+  section: "news" | "hero" | "site",
 ): Promise<void> {
   const referenced = await isImageReferenced(path, publicUrl);
   if (referenced) return;
@@ -55,4 +67,8 @@ async function removeWhenUnreferenced(
   } catch {
     console.warn(`[${section}] Could not remove image ${path}`);
   }
+}
+
+function isSiteImagePath(path: string): boolean {
+  return /^site\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|avif)$/i.test(path);
 }

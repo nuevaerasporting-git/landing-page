@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { saveSiteSectionAction } from "@/features/content/actions/site";
 import type { NavItem } from "@/features/content/types/landing";
 import type { SiteResult, SiteSection } from "@/features/content/types/site";
+import { ImageUploader } from "@/features/media/components/image-uploader";
 import { SiteNavigationEditor } from "./site-navigation-editor";
 
 const DEFAULT_ERROR = "No se pudo completar la operación. Intentá de nuevo.";
@@ -17,6 +18,7 @@ export function SiteEditorClient({ section, revision: initialRevision }: Props) 
   const [current, setCurrent] = useState(section);
   const [revision, setRevision] = useState(initialRevision);
   const [navigation, setNavigation] = useState<NavItem[]>(section.navigation);
+  const [version, setVersion] = useState(0);
   const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
   const navigationJson = useMemo(() => JSON.stringify(navigation), [navigation]);
@@ -25,7 +27,7 @@ export function SiteEditorClient({ section, revision: initialRevision }: Props) 
     startTransition(async () => {
       try {
         const result: SiteResult = await saveSiteSectionAction(formData);
-        if (result.ok) { setCurrent(result.section); setRevision(result.revision); setNavigation(result.section.navigation); setNotice({ kind: "success", text: "Los textos se guardaron correctamente." }); }
+        if (result.ok) { setCurrent(result.section); setRevision(result.revision); setNavigation(result.section.navigation); setVersion((value) => value + 1); setNotice({ kind: "success", text: "La configuración se guardó correctamente." }); }
         else setNotice({ kind: "error", text: result.error });
       } catch { setNotice({ kind: "error", text: DEFAULT_ERROR }); }
     });
@@ -34,10 +36,11 @@ export function SiteEditorClient({ section, revision: initialRevision }: Props) 
   return (
     <div className="space-y-6">
       {notice ? <div role={notice.kind === "error" ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm font-semibold ${notice.kind === "error" ? "border-brand bg-white text-brand" : "border-line bg-white text-ink"}`}>{notice.text}</div> : null}
-      <form action={handleSave} className="space-y-5 rounded-lg border border-line bg-white p-5 sm:p-6">
+      <form id="site-config-form" action={handleSave} className="space-y-5 rounded-lg border border-line bg-white p-5 sm:p-6">
         <div><h2 className="text-xl font-extrabold tracking-tight">Configuración del sitio</h2><p className="mt-1 text-sm text-muted">Se muestran en la landing. Los cambios se publican al guardar.</p></div>
         <input type="hidden" name="expectedRevision" value={revision} />
         <input type="hidden" name="navigation" value={navigationJson} />
+        <input type="hidden" name="wordmarkSrc" value={current.wordmark.image.src} />
         <Group legend="Metadatos" disabled={isPending} fields={[
           { name: "metadataTitle", label: "Título del sitio", value: current.metadata.title, required: true },
           { name: "metadataDescription", label: "Descripción del sitio", value: current.metadata.description, required: true, wide: true, textarea: true },
@@ -46,11 +49,17 @@ export function SiteEditorClient({ section, revision: initialRevision }: Props) 
         <Group legend="Marca" disabled={isPending} fields={[
           { name: "wordmarkPrimaryLine", label: "Línea principal", value: current.wordmark.primaryLine, required: true },
           { name: "wordmarkSecondaryLine", label: "Línea secundaria", value: current.wordmark.secondaryLine, required: true },
-          { name: "wordmarkSrc", label: "Imagen · ruta", value: current.wordmark.image.src, required: true },
           { name: "wordmarkAlt", label: "Imagen · alt", value: current.wordmark.image.alt, required: true },
           { name: "wordmarkWidth", label: "Imagen · ancho", value: String(current.wordmark.image.width), required: true, type: "number" },
           { name: "wordmarkHeight", label: "Imagen · alto", value: String(current.wordmark.image.height), required: true, type: "number" },
         ]} />
+        <ImageUploader
+          key={version}
+          formId="site-config-form"
+          value={current.wordmark.image.src}
+          label="Imagen del escudo"
+          disabled={isPending}
+        />
         <Group legend="Header" disabled={isPending} fields={[
           { name: "headerHomeHref", label: "Inicio · destino", value: current.header.homeHref, required: true },
           { name: "headerHomeAriaLabel", label: "Inicio · aria label", value: current.header.homeAriaLabel, required: true },

@@ -1,8 +1,10 @@
+import { requireRole } from "@/features/auth/services/session";
 import { NewsEditorClient } from "@/features/content/components/admin/news-editor-client";
 import { readAdminSections } from "@/features/content/repositories/admin-sections";
 import { getAdminNewsSection } from "@/features/content/services/news";
 
 export async function NewsEditor() {
+  await requireRole(["admin", "editor"]);
   const [result, stored] = await Promise.all([
     getAdminNewsSection(),
     readAdminSections("news"),

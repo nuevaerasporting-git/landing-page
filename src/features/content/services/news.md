@@ -13,22 +13,19 @@ La lectura pública ordena las noticias por `publishedAt` de la más reciente a 
 
 ## Mutaciones
 
-- `createNews()` valida, persiste y, si falla, hace rollback de la imagen subida verificada.
-- `updateNews()` lee el item anterior, valida, persiste y limpia la imagen reemplazada solo si quedó sin referencias. Si falla antes o durante la escritura, hace rollback de la imagen nueva verificada.
+- `createNews()` valida, sube la imagen y persiste; si falla, hace rollback de la imagen recién subida.
+- `updateNews()` lee el item anterior, valida, sube si hay una selección nueva y persiste. Limpia la imagen reemplazada solo si quedó sin referencias; si falla la escritura, revierte únicamente la carga nueva.
 - `deleteNews()` lee el item, persiste el array sin él y limpia su imagen solo si quedó sin referencias.
 
 La URL pública se deriva dentro de `public-news.ts` con el cliente público; `getNewsImagePublicUrl()` sigue siendo exclusivo de las respuestas admin.
 
 ## Imágenes
 
-`uploadNewsImageAction` devuelve `path`, `publicUrl` y un `uploadToken` firmado y con vencimiento de una hora. El formulario debe reenviar `uploadedImagePath` junto con `imagePath` y `uploadToken`.
-
-- Si `uploadedImagePath` difiere de `imagePath`, la operación se rechaza con error explícito y se limpia únicamente la imagen verificada por el token.
-- Si el token falta o no es válido, la operación se rechaza y **no se borra ningún archivo**.
+- La selección del archivo es local; no se crea un objeto en Storage hasta confirmar el formulario.
 - El rollback y la limpieza siempre consultan referencias antes de borrar; si la consulta falla, se conserva el archivo.
 
 Las Server Actions revalidan `/` y `/admin/contenido/news` cuando la mutación termina con `ok: true`.
 
-## Pendiente del equipo
+## Acceso y pendientes
 
-No hay `requireSession()` ni `requireRole()`: este CRUD **no es apto para producción** hasta integrar esos controles. El token de upload aún no se vincula a la sesión; cuando exista auth debe hacerlo. Tampoco hay auditoría ni control de concurrencia sobre el read-modify-write del JSONB; dos ediciones simultáneas pueden sobrescribirse.
+Las Server Actions verifican `requireRole(["admin", "editor"])` antes de ejecutar las mutaciones. Esta capa conserva la lógica de negocio y no valida sesiones por sí misma. La auditoría y el control de concurrencia sobre el read-modify-write del JSONB siguen pendientes.

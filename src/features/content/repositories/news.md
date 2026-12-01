@@ -10,9 +10,9 @@ Las mutaciones leen el JSONB completo, reemplazan únicamente `news.items` y pre
 
 Las validaciones de título, fecha, descripción, enlace de Instagram y path de imagen se aplican en servidor antes de leer o escribir.
 
-## Pendiente del equipo
+## Acceso
 
-No hay autenticación, autorización ni roles en esta capa. Las acciones que expongan este repositorio deberán integrar `requireSession()` / `requireRole()` antes de considerar el CRUD apto para producción.
+Las Server Actions que exponen estas mutaciones verifican `requireRole(["admin", "editor"])` antes de llamar a los servicios. El repositorio no aplica autorización: solo debe usarse desde capas servidor protegidas.
 
 La escritura es read-modify-write de todo el JSONB: dos ediciones simultáneas pueden sobrescribirse. La estrategia de control concurrente se define con la infraestructura de acceso.
 

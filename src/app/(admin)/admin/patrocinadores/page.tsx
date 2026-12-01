@@ -1,12 +1,31 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { connection } from "next/server";
+import { requireRole } from "@/features/auth/services/session";
 import { SPONSORS_CONTENT } from "@/features/content/data/landing";
+import { SectionVisibilityForm } from "@/features/content/components/admin/section-visibility-form";
 import { readAdminSections } from "@/features/content/repositories/admin-sections";
+import { getSectionVisibility } from "@/features/content/utils/section-visibility";
 import { SponsorsHeaderForm } from "@/features/sponsors/components/sponsors-header-form";
 import { getAdminSponsors } from "@/features/sponsors/services/get-sponsors";
 
-export default async function SponsorsAdminPage() {
+export default function SponsorsAdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <p role="status" className="text-sm text-muted">
+          Cargando patrocinadores…
+        </p>
+      }
+    >
+      <SponsorsAdminContent />
+    </Suspense>
+  );
+}
+
+async function SponsorsAdminContent() {
+  await requireRole(["admin", "editor"]);
   await connection();
   const [sponsors, stored] = await Promise.all([
     getAdminSponsors(),
@@ -52,6 +71,23 @@ export default async function SponsorsAdminPage() {
           </Link>
         </div>
       </header>
+
+      {stored ? (
+        <SectionVisibilityForm
+          section="sponsors"
+          revision={stored.revision}
+          initialVisible={
+            getSectionVisibility(stored.sections.visibility).sponsors
+          }
+        />
+      ) : (
+        <div
+          role="alert"
+          className="rounded-lg border border-line bg-white p-4 text-sm font-semibold text-brand"
+        >
+          No se pudo cargar el estado de visibilidad de la sección.
+        </div>
+      )}
 
       <SponsorsHeaderForm
         initialHeader={header}

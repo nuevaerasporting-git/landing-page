@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { requireRole } from "@/features/auth/services/session";
 import { SponsorForm } from "@/features/sponsors/components/sponsor-form";
 
-export default function NewSponsorPage() {
+export default async function NewSponsorPage() {
+  await requireRole(["admin", "editor"]);
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8">
       <header>

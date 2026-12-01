@@ -41,7 +41,3 @@ export type NewsReadResult =
 export type NewsMutationResult =
   | { ok: true; items: NewsItem[]; revision: number }
   | { ok: false; error: string };
-
-export type NewsImageUploadResult =
-  | { ok: true; path: string; publicUrl: string; uploadToken: string }
-  | { ok: false; error: string };

@@ -30,13 +30,15 @@ Las páginas públicas leen contenido publicado y configuración del sitio. Nunc
 | URL | Archivo | Qué hace | Acceso |
 | --- | --- | --- | --- |
 | `/admin/login` | `src/app/(auth)/admin/login/page.tsx` | Formulario de acceso con email y contraseña. Si ya hay sesión, redirige a `/admin`. | Solo sin sesión |
+| `/admin/recuperar-contrasena` | `src/app/(auth)/admin/recuperar-contrasena/page.tsx` | Solicita por email un enlace de recuperación. | Público |
+| `/admin/restablecer-contrasena` | `src/app/(auth)/admin/restablecer-contrasena/page.tsx` | Valida el enlace y actualiza la contraseña. | Público con token de un solo uso |
 
 El login vive fuera del layout del panel para no quedar atrapado en la guarda de sesión.
 
 - **No usa Supabase Auth.** El submit del login es una **Server Action** que valida credenciales contra la tabla `users`, aplica rate limit y crea la sesión.
 - **Logout** es una Server Action que borra la fila actual de `sessions` y limpia la cookie.
 - **La sesión dura 12 h absolutas** (cookie `silcom_session`, `HttpOnly`, `SameSite=Lax`). No hay refresco deslizante ni callback OAuth.
-- **No existe `/auth/callback`.** La recuperación de contraseña en v1 es manual/asistida por un admin.
+- **No existe `/auth/callback`.** Resend entrega el enlace; la aplicación gestiona sus tokens propios y no usa Supabase Auth.
 
 ## 4. Panel de administración
 
@@ -88,8 +90,10 @@ src/
 │   │   ├── socios/page.tsx
 │   │   └── contacto/page.tsx
 │   ├── (auth)/
-│   │   ├── layout.tsx
-│   │   └── admin/login/page.tsx
+│   │   └── admin/
+│   │       ├── login/page.tsx
+│   │       ├── recuperar-contrasena/page.tsx
+│   │       └── restablecer-contrasena/page.tsx
 │   ├── (admin)/
 │   │   ├── layout.tsx
 │   │   └── admin/
@@ -119,7 +123,7 @@ src/
 ```
 
 - `src/shared/supabase/public.ts`: cliente **solo servidor** para lecturas públicas (`SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY`).
-- `src/shared/supabase/admin.ts`: cliente **solo servidor** con service role (`SUPABASE_URL` + `SUPABASE_SECRET_KEY`), usado solo tras las guardas del panel.
+- `src/shared/supabase/admin.ts`: cliente **solo servidor** con service role (`SUPABASE_URL` + `SUPABASE_SECRET_KEY`), usado por auth antes de la sesión para login y recuperación; el contenido del panel solo se accede tras las guardas.
 - **No hay `src/shared/supabase/browser.ts`, `src/shared/supabase/server.ts` ni `src/shared/supabase/proxy.ts`. No hay `src/proxy.ts`.**
 
 ## 6. Qué hace cada feature
@@ -153,7 +157,7 @@ Todos los clientes son **solo de servidor**. La app no usa el cliente de Supabas
 
 - Las páginas no contienen lógica de negocio: delegan en `features/`.
 - El layout del panel y cada Server Action aplican `requireSession()` / `requireRole()`. **No se usa `getUser()` ni `getSession()`**: la sesión se valida contra la cookie propia `silcom_session` y la tabla `sessions`.
-- Las Server Actions verifican sesión, rol y validación de datos, aunque el layout ya haya verificado.
+- Las Server Actions privadas verifican sesión, rol y validación de datos, aunque el layout ya haya verificado. Login y recuperación son públicas y validan credenciales/tokens y límites de intentos en el servidor.
 - `params`, `searchParams`, `cookies()` y `headers()` son **asíncronos** en Next.js 16: siempre `await`.
 - Cada grupo define `loading.tsx` y `error.tsx` cuando la pantalla consulta datos.
 - Las rutas del panel redirigen a `/admin/login?next=<ruta>` si no hay sesión. El `next` se **sanitiza** a una ruta interna: nunca aceptar URLs absolutas ni externas (evita open redirect).

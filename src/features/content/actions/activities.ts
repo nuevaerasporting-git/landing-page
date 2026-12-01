@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { requireRole } from "@/features/auth/services/session";
 import {
   createCard,
   deleteCard,
@@ -9,9 +10,7 @@ import {
 } from "@/features/content/services/activities";
 import type {
   ActivityActionResult,
-  UploadActivityImageResult,
 } from "@/features/content/types/activities";
-import { uploadImage } from "@/features/media/actions/upload-image";
 
 function finish(result: ActivityActionResult): ActivityActionResult {
   if (result.ok) {
@@ -32,7 +31,7 @@ function readCardPayload(formData: FormData): Record<string, unknown> {
     id: formData.get("id"),
     name: formData.get("name"),
     schedule: formData.get("schedule"),
-    imagePath: formData.get("imagePath"),
+    imageFile: formData.get("image"),
     imageAlt: formData.get("imageAlt"),
     consultationAriaLabel: formData.get("consultationAriaLabel"),
     removeImage: formData.get("removeImage") === "true",
@@ -40,10 +39,10 @@ function readCardPayload(formData: FormData): Record<string, unknown> {
   };
 }
 
-// TODO(auth): validar requireRole(["admin", "editor"])
 export async function saveActivitiesHeaderAction(
   formData: FormData,
 ): Promise<ActivityActionResult> {
+  await requireRole(["admin", "editor"]);
   return finish(
     await saveHeader({
       expectedRevision: formData.get("expectedRevision"),
@@ -59,42 +58,28 @@ export async function saveActivitiesHeaderAction(
     }),
   );
 }
-
-// TODO(auth): validar requireRole(["admin", "editor"])
 export async function createActivityCardAction(
   formData: FormData,
 ): Promise<ActivityActionResult> {
+  await requireRole(["admin", "editor"]);
   return finish(await createCard(readCardPayload(formData)));
 }
 
-// TODO(auth): validar requireRole(["admin", "editor"])
 export async function updateActivityCardAction(
   formData: FormData,
 ): Promise<ActivityActionResult> {
+  await requireRole(["admin", "editor"]);
   return finish(await updateCard(readCardPayload(formData)));
 }
 
-// TODO(auth): validar requireRole(["admin", "editor"])
 export async function deleteActivityCardAction(
   formData: FormData,
 ): Promise<ActivityActionResult> {
+  await requireRole(["admin", "editor"]);
   return finish(
     await deleteCard({
       id: formData.get("id"),
       expectedRevision: formData.get("expectedRevision"),
     }),
   );
-}
-
-// TODO(auth): validar requireRole(["admin", "editor"])
-export async function uploadActivityImageAction(
-  formData: FormData,
-): Promise<UploadActivityImageResult> {
-  const payload = new FormData();
-  payload.set("section", "activities");
-
-  const file = formData.get("image") ?? formData.get("file");
-  if (file instanceof File) payload.set("image", file);
-
-  return uploadImage(payload);
 }

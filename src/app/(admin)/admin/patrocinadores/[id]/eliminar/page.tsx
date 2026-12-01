@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { connection } from "next/server";
+import { requireRole } from "@/features/auth/services/session";
 import { DeleteSponsorForm } from "@/features/sponsors/components/delete-sponsor-form";
 import { getAdminSponsor } from "@/features/sponsors/services/get-sponsors";
 
@@ -8,9 +10,26 @@ interface DeleteSponsorPageProps {
   params: Promise<{ id: string }>;
 }
 
-export default async function DeleteSponsorPage({
+export default function DeleteSponsorPage({
   params,
 }: DeleteSponsorPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <p role="status" className="text-sm text-muted">
+          Cargando patrocinador…
+        </p>
+      }
+    >
+      <DeleteSponsorContent params={params} />
+    </Suspense>
+  );
+}
+
+async function DeleteSponsorContent({
+  params,
+}: DeleteSponsorPageProps) {
+  await requireRole(["admin", "editor"]);
   await connection();
   const { id } = await params;
   const sponsor = await getAdminSponsor(id);

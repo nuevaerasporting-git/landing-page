@@ -1,5 +1,6 @@
 "use server";
 
+import { requireRole } from "@/features/auth/services/session";
 import {
   saveSponsorsHeader,
   type SponsorsHeaderResult,
@@ -8,6 +9,7 @@ import {
 export async function saveSponsorsHeaderAction(
   formData: FormData,
 ): Promise<SponsorsHeaderResult> {
+  await requireRole(["admin", "editor"]);
   return saveSponsorsHeader({
     expectedRevision: formData.get("expectedRevision"),
     title: formData.get("title"),
