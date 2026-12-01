@@ -17,6 +17,7 @@ const DEFAULT_ALT = "Imagen de la portada";
 
 interface HeroEditorClientProps {
   section: HeroSection;
+  revision: number;
 }
 
 interface Notice {
@@ -24,8 +25,9 @@ interface Notice {
   text: string;
 }
 
-export function HeroEditorClient({ section }: HeroEditorClientProps) {
+export function HeroEditorClient({ section, revision: initialRevision }: HeroEditorClientProps) {
   const [current, setCurrent] = useState(section);
+  const [revision, setRevision] = useState(initialRevision);
   const [savedImage, setSavedImage] = useState<ActivityImage | null>(
     section.image ?? null,
   );
@@ -41,6 +43,7 @@ export function HeroEditorClient({ section }: HeroEditorClientProps) {
         const result: HeroResult = await saveHeroSectionAction(formData);
         if (result.ok) {
           setCurrent(result.section);
+          setRevision(result.revision);
           setSavedImage(result.section.image ?? null);
           setNotice({
             kind: "success",
@@ -135,6 +138,7 @@ export function HeroEditorClient({ section }: HeroEditorClientProps) {
           submitLabel="Guardar portada"
           onSave={handleSave}
         >
+          <input type="hidden" name="expectedRevision" value={revision} />
           <input type="hidden" name="imagePath" value={image?.path ?? ""} />
           <input
             type="hidden"

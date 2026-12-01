@@ -16,6 +16,7 @@ import { ActivityCardForm } from "./activity-card-form";
 
 interface ActivitiesEditorClientProps {
   section: ActivitiesSection;
+  revision: number;
 }
 
 interface Notice {
@@ -25,8 +26,10 @@ interface Notice {
 
 export function ActivitiesEditorClient({
   section,
+  revision: initialRevision,
 }: ActivitiesEditorClientProps) {
   const [current, setCurrent] = useState(section);
+  const [revision, setRevision] = useState(initialRevision);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -34,6 +37,7 @@ export function ActivitiesEditorClient({
   function applyResult(result: ActivityActionResult, successText: string) {
     if (result.ok) {
       setCurrent(result.section);
+      setRevision(result.revision);
       setNotice({ kind: "success", text: successText });
     } else {
       setNotice({ kind: "error", text: result.error });
@@ -62,6 +66,7 @@ export function ActivitiesEditorClient({
   function deleteCard(id: string) {
     const formData = new FormData();
     formData.set("id", id);
+    formData.set("expectedRevision", String(revision));
     startTransition(async () => {
       applyResult(
         await deleteActivityCardAction(formData),
@@ -87,6 +92,7 @@ export function ActivitiesEditorClient({
 
       <ActivitiesHeaderForm
         header={current}
+        revision={revision}
         disabled={isPending}
         onSave={saveHeader}
       />
@@ -131,6 +137,7 @@ export function ActivitiesEditorClient({
             <li key={card.id}>
               <ActivityCardForm
                 card={card}
+                revision={revision}
                 defaultCta={current.cardCta}
                 disabled={isPending}
                 onSave={saveCard}
@@ -142,6 +149,7 @@ export function ActivitiesEditorClient({
             <li>
               <ActivityCardForm
                 card={null}
+                revision={revision}
                 defaultCta={current.cardCta}
                 disabled={isPending}
                 onSave={saveCard}

@@ -3,9 +3,9 @@ import { ActivitiesEditorClient } from "./activities-editor-client";
 
 export async function ActivitiesEditor() {
   // TODO(auth): validar requireRole(["admin", "editor"])
-  const section = await getActivitiesSection();
+  const loaded = await getActivitiesSection();
 
-  if (!section) {
+  if (!loaded) {
     return (
       <div
         role="alert"
@@ -16,5 +16,5 @@ export async function ActivitiesEditor() {
     );
   }
 
-  return <ActivitiesEditorClient section={section} />;
+  return <ActivitiesEditorClient section={loaded.section} revision={loaded.revision} />;
 }

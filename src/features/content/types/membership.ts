@@ -5,5 +5,5 @@ export interface MembershipSectionData extends MembershipContent {
 }
 
 export type MembershipResult =
-  | { ok: true; section: MembershipSectionData }
+  | { ok: true; section: MembershipSectionData; revision: number }
   | { ok: false; error: string };

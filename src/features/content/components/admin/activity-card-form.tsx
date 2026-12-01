@@ -8,6 +8,7 @@ import { ImageUploader } from "@/features/media/components/image-uploader";
 
 interface ActivityCardFormProps {
   card: ActivityCard | null;
+  revision: number;
   defaultCta: CtaLink;
   disabled: boolean;
   onSave: (formData: FormData, isNew: boolean) => void;
@@ -17,6 +18,7 @@ interface ActivityCardFormProps {
 
 export function ActivityCardForm({
   card,
+  revision,
   defaultCta,
   disabled,
   onSave,
@@ -57,6 +59,7 @@ export function ActivityCardForm({
           action={(formData) => onSave(formData, card === null)}
           className="space-y-5"
         >
+          <input type="hidden" name="expectedRevision" value={revision} />
           {card ? <input type="hidden" name="id" value={card.id} /> : null}
           <input type="hidden" name="imagePath" value={imagePath ?? ""} />
           <input

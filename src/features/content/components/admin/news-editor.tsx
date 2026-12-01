@@ -1,8 +1,12 @@
 import { NewsEditorClient } from "@/features/content/components/admin/news-editor-client";
+import { readAdminSections } from "@/features/content/repositories/admin-sections";
 import { getAdminNewsSection } from "@/features/content/services/news";
 
 export async function NewsEditor() {
-  const result = await getAdminNewsSection();
+  const [result, stored] = await Promise.all([
+    getAdminNewsSection(),
+    readAdminSections("news"),
+  ]);
 
   if (!result.ok) {
     return (
@@ -21,6 +25,7 @@ export async function NewsEditor() {
 
   return (
     <NewsEditorClient
+      revision={stored?.revision ?? 0}
       initialItems={result.section.items}
       initialHeader={{
         title: result.section.title,

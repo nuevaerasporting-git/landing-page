@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import type { NewsItem } from "@/features/content/types/news";
 
 interface NewsListProps {
+  revision: number;
   items: NewsItem[];
   isPending: boolean;
   editingId: string | null;
@@ -16,6 +17,7 @@ const BUTTON_CLASS =
   "inline-flex min-h-11 items-center justify-center rounded-md border px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 export function NewsList({
+  revision,
   items,
   isPending,
   editingId,
@@ -133,6 +135,7 @@ export function NewsList({
                             onDelete(new FormData(event.currentTarget));
                           }}
                         >
+                          <input type="hidden" name="expectedRevision" value={revision} />
                           <input type="hidden" name="id" value={item.id} />
                           <button
                             type="submit"

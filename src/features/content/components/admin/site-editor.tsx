@@ -3,9 +3,9 @@ import { SiteEditorClient } from "./site-editor-client";
 
 export async function SiteEditor() {
   // TODO(auth): validar requireRole(["admin", "editor"])
-  const section = await getSiteSection();
+  const loaded = await getSiteSection();
 
-  if (!section) {
+  if (!loaded) {
     return (
       <div role="alert" className="rounded-lg border border-brand bg-white p-5 text-sm font-semibold text-brand">
         No se pudo cargar la configuración del sitio. Intentá de nuevo más tarde.
@@ -13,5 +13,5 @@ export async function SiteEditor() {
     );
   }
 
-  return <SiteEditorClient section={section} />;
+  return <SiteEditorClient section={loaded.section} revision={loaded.revision} />;
 }

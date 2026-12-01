@@ -53,7 +53,10 @@ export default async function SponsorsAdminPage() {
         </div>
       </header>
 
-      <SponsorsHeaderForm initialHeader={header} />
+      <SponsorsHeaderForm
+        initialHeader={header}
+        revision={stored?.revision ?? 0}
+      />
 
       {sponsors.length === 0 ? (
         <div role="status" className="rounded-lg border border-line bg-white p-6">

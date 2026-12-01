@@ -37,15 +37,18 @@ type NewsHeader = Pick<
 >;
 
 interface NewsEditorClientProps {
+  revision: number;
   initialItems: NewsItem[];
   initialHeader: NewsHeader;
 }
 
 export function NewsEditorClient({
+  revision: initialRevision,
   initialItems,
   initialHeader,
 }: NewsEditorClientProps) {
   const [items, setItems] = useState(initialItems);
+  const [revision, setRevision] = useState(initialRevision);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [formMode, setFormMode] = useState<FormMode>(null);
   const [isPending, startTransition] = useTransition();
@@ -62,6 +65,7 @@ export function NewsEditorClient({
   ) {
     if (result.ok) {
       setItems(result.items);
+      setRevision(result.revision);
       setNotice({ tone: "success", text: successText });
       onSuccess?.();
       return;
@@ -74,6 +78,7 @@ export function NewsEditorClient({
     startTransition(async () => {
       try {
         const result = await saveNewsHeaderAction(formData);
+        if (result.ok) setRevision(result.revision);
         setNotice(
           result.ok
             ? {
@@ -183,7 +188,9 @@ export function NewsEditorClient({
         disabled={isPending}
         submitLabel="Guardar textos"
         onSave={handleHeaderSave}
-      />
+      >
+        <input type="hidden" name="expectedRevision" value={revision} />
+      </SectionFieldsForm>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -207,6 +214,7 @@ export function NewsEditorClient({
       {formMode ? (
         <NewsForm
           key={formMode.kind === "edit" ? formMode.id : "create"}
+          revision={revision}
           item={editingItem}
           isPending={isPending}
           onCancel={() => setFormMode(null)}
@@ -215,6 +223,7 @@ export function NewsEditorClient({
       ) : null}
 
       <NewsList
+        revision={revision}
         items={items}
         isPending={isPending}
         editingId={formMode?.kind === "edit" ? formMode.id : null}

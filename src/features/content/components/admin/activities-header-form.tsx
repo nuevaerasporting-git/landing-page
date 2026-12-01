@@ -4,6 +4,7 @@ import type { ActivitiesHeader } from "@/features/content/types/activities";
 
 interface ActivitiesHeaderFormProps {
   header: ActivitiesHeader;
+  revision: number;
   disabled: boolean;
   onSave: (formData: FormData) => void;
 }
@@ -22,6 +23,7 @@ interface FieldProps {
 
 export function ActivitiesHeaderForm({
   header,
+  revision,
   disabled,
   onSave,
 }: ActivitiesHeaderFormProps) {
@@ -41,6 +43,7 @@ export function ActivitiesHeaderForm({
       </p>
 
       <form action={onSave} className="mt-5 grid gap-5 sm:grid-cols-2">
+        <input type="hidden" name="expectedRevision" value={revision} />
         <Field
           id="activities-header-name"
           label="Título"

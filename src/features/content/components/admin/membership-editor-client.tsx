@@ -10,10 +10,11 @@ const DEFAULT_ERROR = "No se pudo completar la operación. Intentá de nuevo.";
 const INPUT = "mt-2 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-60";
 const LABEL = "block text-xs font-bold uppercase tracking-[0.1em] text-muted";
 
-interface Props { section: MembershipSectionData }
+interface Props { section: MembershipSectionData; revision: number }
 
-export function MembershipEditorClient({ section }: Props) {
+export function MembershipEditorClient({ section, revision: initialRevision }: Props) {
   const [current, setCurrent] = useState(section);
+  const [revision, setRevision] = useState(initialRevision);
   const [blocks, setBlocks] = useState<MembershipBlock[]>(section.blocks);
   const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -29,6 +30,7 @@ export function MembershipEditorClient({ section }: Props) {
         const result: MembershipResult = await saveMembershipSectionAction(formData);
         if (result.ok) {
           setCurrent(result.section);
+          setRevision(result.revision);
           setBlocks(result.section.blocks);
           setNotice({ kind: "success", text: "Los textos se guardaron correctamente." });
         } else {
@@ -53,6 +55,7 @@ export function MembershipEditorClient({ section }: Props) {
           <h2 className="text-xl font-extrabold tracking-tight">Textos de la sección</h2>
           <p className="mt-1 text-sm text-muted">Se muestran en la landing. Los cambios se publican al guardar.</p>
         </div>
+        <input type="hidden" name="expectedRevision" value={revision} />
         <input type="hidden" name="blocks" value={blocksJson} />
 
         <fieldset className="grid gap-5 rounded-lg border border-line bg-surface p-4 sm:grid-cols-2">

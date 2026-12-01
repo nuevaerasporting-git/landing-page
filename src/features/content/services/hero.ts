@@ -5,21 +5,38 @@ import {
 import { getImagePublicUrl } from "@/features/content/services/activities-storage";
 import type { HeroContent } from "@/features/content/types/landing";
 import type { HeroResult } from "@/features/content/types/hero";
+import {
+  readExpectedRevision,
+  SECTIONS_CONFLICT_ERROR,
+  SECTIONS_REVISION_ERROR,
+} from "@/features/content/utils/section-revision";
 import { validateHeroSection } from "@/features/content/utils/validate-hero";
 import { removeHeroImageIfUnreferenced } from "@/features/media/services/image-cleanup";
 
 const INVALID_IMAGE_ERROR =
   "La imagen seleccionada no es válida. Volvé a subirla.";
 
-export async function getHeroSection(): Promise<HeroContent | null> {
+export async function getHeroSection(): Promise<{
+  section: HeroContent;
+  revision: number;
+} | null> {
   const stored = await readAdminSections("hero");
-  return stored?.sections.hero ?? null;
+  if (!stored) return null;
+  return { section: stored.sections.hero, revision: stored.revision };
 }
 
 export async function saveHeroSection(input: unknown): Promise<HeroResult> {
+  const expectedRevision = readExpectedRevision(input);
+  if (expectedRevision === null) {
+    return { ok: false, error: SECTIONS_REVISION_ERROR };
+  }
+
   const stored = await readAdminSections("hero");
   if (!stored) {
     return { ok: false, error: "No se pudo cargar la sección Hero." };
+  }
+  if (stored.revision !== expectedRevision) {
+    return { ok: false, error: SECTIONS_CONFLICT_ERROR };
   }
 
   const currentImage = stored.sections.hero.image ?? null;
@@ -50,7 +67,7 @@ export async function saveHeroSection(input: unknown): Promise<HeroResult> {
     "hero",
     section,
     "Hero",
-    stored.revision,
+    expectedRevision,
   );
 
   if (!written.ok) {
@@ -64,5 +81,5 @@ export async function saveHeroSection(input: unknown): Promise<HeroResult> {
     await removeHeroImageIfUnreferenced(currentImage.path, currentImage.publicUrl);
   }
 
-  return { ok: true, section };
+  return { ok: true, section, revision: expectedRevision + 1 };
 }

@@ -10,11 +10,12 @@ const DEFAULT_ERROR = "No se pudo completar la operación. Intentá de nuevo.";
 const HREF_HINT = "Solo destinos internos: #asociate o /contacto.";
 const INPUT = "mt-2 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink disabled:cursor-not-allowed disabled:opacity-60";
 const LABEL = "block text-xs font-bold uppercase tracking-[0.1em] text-muted";
-interface Props { section: SiteSection }
+interface Props { section: SiteSection; revision: number }
 interface FieldDef { name: string; label: string; value: string; required?: boolean; wide?: boolean; textarea?: boolean; hint?: string; type?: string }
 
-export function SiteEditorClient({ section }: Props) {
+export function SiteEditorClient({ section, revision: initialRevision }: Props) {
   const [current, setCurrent] = useState(section);
+  const [revision, setRevision] = useState(initialRevision);
   const [navigation, setNavigation] = useState<NavItem[]>(section.navigation);
   const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -24,7 +25,7 @@ export function SiteEditorClient({ section }: Props) {
     startTransition(async () => {
       try {
         const result: SiteResult = await saveSiteSectionAction(formData);
-        if (result.ok) { setCurrent(result.section); setNavigation(result.section.navigation); setNotice({ kind: "success", text: "Los textos se guardaron correctamente." }); }
+        if (result.ok) { setCurrent(result.section); setRevision(result.revision); setNavigation(result.section.navigation); setNotice({ kind: "success", text: "Los textos se guardaron correctamente." }); }
         else setNotice({ kind: "error", text: result.error });
       } catch { setNotice({ kind: "error", text: DEFAULT_ERROR }); }
     });
@@ -35,6 +36,7 @@ export function SiteEditorClient({ section }: Props) {
       {notice ? <div role={notice.kind === "error" ? "alert" : "status"} className={`rounded-lg border px-4 py-3 text-sm font-semibold ${notice.kind === "error" ? "border-brand bg-white text-brand" : "border-line bg-white text-ink"}`}>{notice.text}</div> : null}
       <form action={handleSave} className="space-y-5 rounded-lg border border-line bg-white p-5 sm:p-6">
         <div><h2 className="text-xl font-extrabold tracking-tight">Configuración del sitio</h2><p className="mt-1 text-sm text-muted">Se muestran en la landing. Los cambios se publican al guardar.</p></div>
+        <input type="hidden" name="expectedRevision" value={revision} />
         <input type="hidden" name="navigation" value={navigationJson} />
         <Group legend="Metadatos" disabled={isPending} fields={[
           { name: "metadataTitle", label: "Título del sitio", value: current.metadata.title, required: true },

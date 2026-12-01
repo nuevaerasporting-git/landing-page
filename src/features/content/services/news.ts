@@ -16,6 +16,11 @@ import type {
 } from "@/features/content/types/news";
 import { verifyNewsUploadToken } from "@/features/content/utils/news-upload-token";
 import {
+  readExpectedRevision,
+  SECTIONS_CONFLICT_ERROR,
+  SECTIONS_REVISION_ERROR,
+} from "@/features/content/utils/section-revision";
+import {
   isNewsImagePath,
   validateNewsDraft,
   validateNewsHeader,
@@ -26,7 +31,9 @@ import {
   rollbackUpload,
 } from "@/features/media/services/image-cleanup";
 
-export type NewsHeaderResult = { ok: true } | { ok: false; error: string };
+export type NewsHeaderResult =
+  | { ok: true; revision: number }
+  | { ok: false; error: string };
 
 const MISSING_ERROR = "No se encontró la noticia.";
 const INVALID_UPLOAD_ERROR = "La imagen subida no es válida. Volvé a subirla.";
@@ -103,12 +110,20 @@ export async function getAdminNewsSection(): Promise<NewsReadResult> {
 }
 
 export async function saveNewsHeader(input: unknown): Promise<NewsHeaderResult> {
+  const expectedRevision = readExpectedRevision(input);
+  if (expectedRevision === null) {
+    return { ok: false, error: SECTIONS_REVISION_ERROR };
+  }
+
   const parsed = validateNewsHeader(input);
   if (!parsed.ok) return parsed;
 
   const stored = await readAdminSections("news");
   if (!stored) {
     return { ok: false, error: "No se pudo cargar la sección Novedades." };
+  }
+  if (stored.revision !== expectedRevision) {
+    return { ok: false, error: SECTIONS_CONFLICT_ERROR };
   }
 
   const section = { ...stored.sections.news, ...parsed.value };
@@ -117,11 +132,11 @@ export async function saveNewsHeader(input: unknown): Promise<NewsHeaderResult> 
     "news",
     section,
     "Novedades",
-    stored.revision,
+    expectedRevision,
   );
   if (!written.ok) return written;
 
-  return { ok: true };
+  return { ok: true, revision: expectedRevision + 1 };
 }
 
 export async function createNews(input: unknown): Promise<NewsMutationResult> {
@@ -130,12 +145,20 @@ export async function createNews(input: unknown): Promise<NewsMutationResult> {
     return rejectMutation({ ok: false, error: upload.error }, upload.verifiedPath);
   }
 
+  const expectedRevision = readExpectedRevision(input);
+  if (expectedRevision === null) {
+    return rejectMutation(
+      { ok: false, error: SECTIONS_REVISION_ERROR },
+      upload.verifiedPath,
+    );
+  }
+
   const parsed = validateNewsDraft(input);
   if (!parsed.ok) {
     return rejectMutation(parsed, upload.verifiedPath);
   }
 
-  const result = await createNewsItem(parsed.value);
+  const result = await createNewsItem(parsed.value, expectedRevision);
   if (!result.ok) {
     return rejectMutation(result, upload.verifiedPath);
   }
@@ -150,6 +173,14 @@ export async function updateNews(
   const upload = resolveUploadHint(input);
   if (upload.error) {
     return rejectMutation({ ok: false, error: upload.error }, upload.verifiedPath);
+  }
+
+  const expectedRevision = readExpectedRevision(input);
+  if (expectedRevision === null) {
+    return rejectMutation(
+      { ok: false, error: SECTIONS_REVISION_ERROR },
+      upload.verifiedPath,
+    );
   }
 
   const parsed = validateNewsDraft(input);
@@ -177,7 +208,7 @@ export async function updateNews(
     );
   }
 
-  const result = await updateNewsItem(idResult.value, parsed.value);
+  const result = await updateNewsItem(idResult.value, parsed.value, expectedRevision);
   if (!result.ok) {
     return rejectMutation(result, upload.verifiedPath);
   }
@@ -189,7 +220,15 @@ export async function updateNews(
   return result;
 }
 
-export async function deleteNews(id: unknown): Promise<NewsMutationResult> {
+export async function deleteNews(
+  id: unknown,
+  input: unknown,
+): Promise<NewsMutationResult> {
+  const expectedRevision = readExpectedRevision(input);
+  if (expectedRevision === null) {
+    return { ok: false, error: SECTIONS_REVISION_ERROR };
+  }
+
   const idResult = validateNewsId(id);
   if (!idResult.ok) return idResult;
 
@@ -201,7 +240,7 @@ export async function deleteNews(id: unknown): Promise<NewsMutationResult> {
   );
   if (!item) return { ok: false, error: MISSING_ERROR };
 
-  const result = await deleteNewsItem(idResult.value);
+  const result = await deleteNewsItem(idResult.value, expectedRevision);
   if (!result.ok) return result;
 
   await cleanupImage(item.imagePath);

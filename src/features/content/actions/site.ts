@@ -9,6 +9,7 @@ const ADMIN_PATH = "/admin/contenido/site";
 // TODO(auth): validar requireRole(["admin", "editor"])
 export async function saveSiteSectionAction(formData: FormData): Promise<SiteResult> {
   const result = await saveSiteSection({
+    expectedRevision: formData.get("expectedRevision"),
     metadataTitle: formData.get("metadataTitle"),
     metadataDescription: formData.get("metadataDescription"),
     navigation: formData.get("navigation"),

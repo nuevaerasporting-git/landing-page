@@ -8,6 +8,7 @@ import type { UploadedImageDetails } from "@/features/media/types/media";
 
 interface NewsFormProps {
   item: NewsItem | null;
+  revision: number;
   isPending: boolean;
   onCancel: () => void;
   onSubmit: (formData: FormData) => void;
@@ -18,6 +19,7 @@ const INPUT_CLASS =
 
 export function NewsForm({
   item,
+  revision,
   isPending,
   onCancel,
   onSubmit,
@@ -72,6 +74,7 @@ export function NewsForm({
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)]">
         <form onSubmit={handleSubmit} aria-busy={isPending} className="space-y-5">
+          <input type="hidden" name="expectedRevision" value={revision} />
           {item ? <input type="hidden" name="id" value={item.id} /> : null}
           <input type="hidden" name="imagePath" value={imagePath} />
           {uploadedImagePath ? (

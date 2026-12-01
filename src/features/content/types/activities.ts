@@ -42,7 +42,7 @@ export interface ActivityCardDraft {
 export type OperationResult = { ok: true } | { ok: false; error: string };
 
 export type ActivityActionResult =
-  | { ok: true; section: ActivitiesSection }
+  | { ok: true; section: ActivitiesSection; revision: number }
   | { ok: false; error: string };
 
 export type UploadActivityImageResult =

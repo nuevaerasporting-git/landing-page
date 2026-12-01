@@ -33,6 +33,7 @@ function finish<T extends ActionResult>(result: T): T {
 
 function readNewsPayload(formData: FormData): Record<string, unknown> {
   return {
+    expectedRevision: formData.get("expectedRevision"),
     id: formData.get("id"),
     title: formData.get("title"),
     publishedAt: formData.get("publishedAt"),
@@ -49,6 +50,7 @@ export async function saveNewsHeaderAction(
 ): Promise<NewsHeaderResult> {
   return finish(
     await saveNewsHeader({
+      expectedRevision: formData.get("expectedRevision"),
       title: formData.get("title"),
       description: formData.get("description"),
       mediaLabel: formData.get("mediaLabel"),
@@ -75,7 +77,11 @@ export async function updateNewsAction(
 export async function deleteNewsAction(
   formData: FormData,
 ): Promise<NewsMutationResult> {
-  return finish(await deleteNews(formData.get("id")));
+  return finish(
+    await deleteNews(formData.get("id"), {
+      expectedRevision: formData.get("expectedRevision"),
+    }),
+  );
 }
 
 export async function uploadNewsImageAction(

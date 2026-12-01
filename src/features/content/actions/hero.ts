@@ -11,6 +11,7 @@ export async function saveHeroSectionAction(
   formData: FormData,
 ): Promise<HeroResult> {
   const result = await saveHeroSection({
+    expectedRevision: formData.get("expectedRevision"),
     eyebrow: formData.get("eyebrow"),
     titleLead: formData.get("titleLead"),
     titleEmphasis: formData.get("titleEmphasis"),

@@ -14,16 +14,22 @@ interface Notice {
 
 interface SponsorsHeaderFormProps {
   initialHeader: SponsorsContent;
+  revision: number;
 }
 
-export function SponsorsHeaderForm({ initialHeader }: SponsorsHeaderFormProps) {
+export function SponsorsHeaderForm({
+  initialHeader,
+  revision: initialRevision,
+}: SponsorsHeaderFormProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [revision, setRevision] = useState(initialRevision);
   const [isPending, startTransition] = useTransition();
 
   function handleSave(formData: FormData) {
     startTransition(async () => {
       try {
         const result = await saveSponsorsHeaderAction(formData);
+        if (result.ok) setRevision(result.revision);
         setNotice(
           result.ok
             ? {
@@ -106,7 +112,9 @@ export function SponsorsHeaderForm({ initialHeader }: SponsorsHeaderFormProps) {
         disabled={isPending}
         submitLabel="Guardar textos"
         onSave={handleSave}
-      />
+      >
+        <input type="hidden" name="expectedRevision" value={revision} />
+      </SectionFieldsForm>
     </div>
   );
 }

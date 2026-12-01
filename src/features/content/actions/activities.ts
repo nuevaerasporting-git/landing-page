@@ -28,6 +28,7 @@ function readCardPayload(formData: FormData): Record<string, unknown> {
     typeof ctaHref === "string" && ctaHref.trim().length > 0;
 
   return {
+    expectedRevision: formData.get("expectedRevision"),
     id: formData.get("id"),
     name: formData.get("name"),
     schedule: formData.get("schedule"),
@@ -45,6 +46,7 @@ export async function saveActivitiesHeaderAction(
 ): Promise<ActivityActionResult> {
   return finish(
     await saveHeader({
+      expectedRevision: formData.get("expectedRevision"),
       title: formData.get("title"),
       description: formData.get("description"),
       pendingBadge: formData.get("pendingBadge"),
@@ -76,7 +78,12 @@ export async function updateActivityCardAction(
 export async function deleteActivityCardAction(
   formData: FormData,
 ): Promise<ActivityActionResult> {
-  return finish(await deleteCard(formData.get("id")));
+  return finish(
+    await deleteCard({
+      id: formData.get("id"),
+      expectedRevision: formData.get("expectedRevision"),
+    }),
+  );
 }
 
 // TODO(auth): validar requireRole(["admin", "editor"])

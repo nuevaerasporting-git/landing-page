@@ -39,7 +39,7 @@ export type NewsReadResult =
   | { ok: false; error: string };
 
 export type NewsMutationResult =
-  | { ok: true; items: NewsItem[] }
+  | { ok: true; items: NewsItem[]; revision: number }
   | { ok: false; error: string };
 
 export type NewsImageUploadResult =

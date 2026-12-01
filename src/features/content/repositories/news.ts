@@ -62,27 +62,34 @@ export async function readNewsSection(): Promise<NewsReadResult> {
   };
 }
 
-export async function createNewsItem(input: unknown): Promise<NewsMutationResult> {
+export async function createNewsItem(
+  input: unknown,
+  expectedRevision: number,
+): Promise<NewsMutationResult> {
   const parsed = validateNewsDraft(input);
   if (!parsed.ok) return parsed;
 
   const loaded = await loadSections();
   if (!loaded.ok) return loaded;
+  if (loaded.revision !== expectedRevision) {
+    return { ok: false, error: SECTIONS_CONFLICT_ERROR };
+  }
 
   const current = parseStoredNewsItems(loaded.sections.news.items);
   if (!current.ok) return current;
 
   const stored: StoredNewsItem = { id: randomUUID(), ...parsed.value };
   const items = [...current.value, stored];
-  const written = await writeItems(loaded.sections, loaded.revision, items);
+  const written = await writeItems(loaded.sections, expectedRevision, items);
   if (!written.ok) return written;
 
-  return { ok: true, items: items.map(toNewsItem) };
+  return { ok: true, items: items.map(toNewsItem), revision: expectedRevision + 1 };
 }
 
 export async function updateNewsItem(
   id: unknown,
   input: unknown,
+  expectedRevision: number,
 ): Promise<NewsMutationResult> {
   const idResult = validateNewsId(id);
   if (!idResult.ok) return idResult;
@@ -92,6 +99,9 @@ export async function updateNewsItem(
 
   const loaded = await loadSections();
   if (!loaded.ok) return loaded;
+  if (loaded.revision !== expectedRevision) {
+    return { ok: false, error: SECTIONS_CONFLICT_ERROR };
+  }
 
   const current = parseStoredNewsItems(loaded.sections.news.items);
   if (!current.ok) return current;
@@ -103,18 +113,24 @@ export async function updateNewsItem(
   const items = current.value.map((item, itemIndex) =>
     itemIndex === index ? stored : item,
   );
-  const written = await writeItems(loaded.sections, loaded.revision, items);
+  const written = await writeItems(loaded.sections, expectedRevision, items);
   if (!written.ok) return written;
 
-  return { ok: true, items: items.map(toNewsItem) };
+  return { ok: true, items: items.map(toNewsItem), revision: expectedRevision + 1 };
 }
 
-export async function deleteNewsItem(id: unknown): Promise<NewsMutationResult> {
+export async function deleteNewsItem(
+  id: unknown,
+  expectedRevision: number,
+): Promise<NewsMutationResult> {
   const idResult = validateNewsId(id);
   if (!idResult.ok) return idResult;
 
   const loaded = await loadSections();
   if (!loaded.ok) return loaded;
+  if (loaded.revision !== expectedRevision) {
+    return { ok: false, error: SECTIONS_CONFLICT_ERROR };
+  }
 
   const current = parseStoredNewsItems(loaded.sections.news.items);
   if (!current.ok) return current;
@@ -124,10 +140,10 @@ export async function deleteNewsItem(id: unknown): Promise<NewsMutationResult> {
   }
 
   const items = current.value.filter((item) => item.id !== idResult.value);
-  const written = await writeItems(loaded.sections, loaded.revision, items);
+  const written = await writeItems(loaded.sections, expectedRevision, items);
   if (!written.ok) return written;
 
-  return { ok: true, items: items.map(toNewsItem) };
+  return { ok: true, items: items.map(toNewsItem), revision: expectedRevision + 1 };
 }
 
 async function loadSections(): Promise<LoadResult> {

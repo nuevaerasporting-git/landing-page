@@ -19,6 +19,10 @@ import type {
 import type { CtaLink } from "@/features/content/types/landing";
 import type { Sections } from "@/features/content/types/site-configuration";
 import {
+  readExpectedRevision,
+  SECTIONS_REVISION_ERROR,
+} from "@/features/content/utils/section-revision";
+import {
   validateActivitiesHeader,
   validateActivityCard,
   validateCardId,
@@ -36,12 +40,21 @@ type LoadResult =
 
 const PREPARE_ERROR = "No se pudo preparar la imagen de la actividad.";
 
-export async function getActivitiesSection(): Promise<ActivitiesSection | null> {
+export async function getActivitiesSection(): Promise<{
+  section: ActivitiesSection;
+  revision: number;
+} | null> {
   const loaded = await loadActivities();
-  return loaded.ok ? loaded.value.section : null;
+  if (!loaded.ok) return null;
+  return { section: loaded.value.section, revision: loaded.value.revision };
 }
 
 export async function saveHeader(input: unknown): Promise<ActivityActionResult> {
+  const expectedRevision = readExpectedRevision(input);
+  if (expectedRevision === null) {
+    return { ok: false, error: SECTIONS_REVISION_ERROR };
+  }
+
   const parsed = validateActivitiesHeader(input);
   if (!parsed.ok) return parsed;
 
@@ -49,10 +62,15 @@ export async function saveHeader(input: unknown): Promise<ActivityActionResult> 
   if (!loaded.ok) return loaded;
 
   const section: ActivitiesSection = { ...loaded.value.section, ...parsed.value };
-  return persist(loaded.value.sections, loaded.value.revision, section, null);
+  return persist(loaded.value.sections, expectedRevision, section, null);
 }
 
 export async function createCard(input: unknown): Promise<ActivityActionResult> {
+  const expectedRevision = readExpectedRevision(input);
+  if (expectedRevision === null) {
+    return { ok: false, error: SECTIONS_REVISION_ERROR };
+  }
+
   const loaded = await loadActivities();
   if (!loaded.ok) return loaded;
 
@@ -73,7 +91,7 @@ export async function createCard(input: unknown): Promise<ActivityActionResult> 
   };
   return persist(
     loaded.value.sections,
-    loaded.value.revision,
+    expectedRevision,
     section,
     parsed.value.imagePath,
   );
@@ -82,6 +100,11 @@ export async function createCard(input: unknown): Promise<ActivityActionResult> 
 export async function updateCard(input: unknown): Promise<ActivityActionResult> {
   if (!isRecord(input)) {
     return { ok: false, error: "No se recibieron los datos de la actividad." };
+  }
+
+  const expectedRevision = readExpectedRevision(input);
+  if (expectedRevision === null) {
+    return { ok: false, error: SECTIONS_REVISION_ERROR };
   }
 
   const idResult = validateCardId(input.id);
@@ -117,7 +140,7 @@ export async function updateCard(input: unknown): Promise<ActivityActionResult> 
 
   const result = await persist(
     loaded.value.sections,
-    loaded.value.revision,
+    expectedRevision,
     section,
     parsed.value.imagePath,
   );
@@ -133,7 +156,16 @@ export async function updateCard(input: unknown): Promise<ActivityActionResult> 
 }
 
 export async function deleteCard(input: unknown): Promise<ActivityActionResult> {
-  const idResult = validateCardId(input);
+  if (!isRecord(input)) {
+    return { ok: false, error: "No se recibieron los datos de la actividad." };
+  }
+
+  const expectedRevision = readExpectedRevision(input);
+  if (expectedRevision === null) {
+    return { ok: false, error: SECTIONS_REVISION_ERROR };
+  }
+
+  const idResult = validateCardId(input.id);
   if (!idResult.ok) return idResult;
 
   const loaded = await loadActivities();
@@ -151,7 +183,7 @@ export async function deleteCard(input: unknown): Promise<ActivityActionResult> 
     items: loaded.value.section.items.filter((item) => item.id !== existing.id),
   };
 
-  const result = await persist(loaded.value.sections, loaded.value.revision, section, null);
+  const result = await persist(loaded.value.sections, expectedRevision, section, null);
   if (!result.ok) return result;
 
   if (existing.image) {
@@ -189,19 +221,19 @@ async function loadActivities(): Promise<LoadResult> {
 
 async function persist(
   sections: Sections,
-  revision: number,
+  expectedRevision: number,
   section: ActivitiesSection,
   uploadedPath: string | null,
 ): Promise<ActivityActionResult> {
   const result = await writeSections(
     { ...sections, activities: section },
-    revision,
+    expectedRevision,
   );
   if (!result.ok) {
     if (uploadedPath) await rollbackUpload(uploadedPath);
     return result;
   }
-  return { ok: true, section };
+  return { ok: true, section, revision: expectedRevision + 1 };
 }
 
 function normalizeCard(

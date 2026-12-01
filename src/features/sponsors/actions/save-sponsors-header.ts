@@ -9,6 +9,7 @@ export async function saveSponsorsHeaderAction(
   formData: FormData,
 ): Promise<SponsorsHeaderResult> {
   return saveSponsorsHeader({
+    expectedRevision: formData.get("expectedRevision"),
     title: formData.get("title"),
     description: formData.get("description"),
     carouselHelp: formData.get("carouselHelp"),

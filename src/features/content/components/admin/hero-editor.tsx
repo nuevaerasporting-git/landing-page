@@ -3,9 +3,9 @@ import { HeroEditorClient } from "./hero-editor-client";
 
 export async function HeroEditor() {
   // TODO(auth): validar requireRole(["admin", "editor"])
-  const section = await getHeroSection();
+  const loaded = await getHeroSection();
 
-  if (!section) {
+  if (!loaded) {
     return (
       <div
         role="alert"
@@ -16,5 +16,5 @@ export async function HeroEditor() {
     );
   }
 
-  return <HeroEditorClient section={section} />;
+  return <HeroEditorClient section={loaded.section} revision={loaded.revision} />;
 }

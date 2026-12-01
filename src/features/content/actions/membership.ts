@@ -11,6 +11,7 @@ export async function saveMembershipSectionAction(
   formData: FormData,
 ): Promise<MembershipResult> {
   const result = await saveMembershipSection({
+    expectedRevision: formData.get("expectedRevision"),
     title: formData.get("title"),
     description: formData.get("description"),
     note: formData.get("note"),

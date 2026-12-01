@@ -3,9 +3,9 @@ import { MembershipEditorClient } from "./membership-editor-client";
 
 export async function MembershipEditor() {
   // TODO(auth): validar requireRole(["admin", "editor"])
-  const section = await getMembershipSection();
+  const loaded = await getMembershipSection();
 
-  if (!section) {
+  if (!loaded) {
     return (
       <div
         role="alert"
@@ -16,5 +16,5 @@ export async function MembershipEditor() {
     );
   }
 
-  return <MembershipEditorClient section={section} />;
+  return <MembershipEditorClient section={loaded.section} revision={loaded.revision} />;
 }
