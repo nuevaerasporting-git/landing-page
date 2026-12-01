@@ -1,4 +1,5 @@
 import type { Sections } from "@/features/content/types/site-configuration";
+import { parseStoredHeroImage } from "@/features/content/utils/validate-hero";
 import { getPublicClient } from "@/shared/supabase/public";
 
 export const DEFAULT_DOMAIN = "localhost:3000";
@@ -85,7 +86,10 @@ export function hasExpectedShape(value: unknown): value is Sections {
     !hasStrings(hero.secondaryCta, ["href", "label"]) ||
     !isRecord(hero.media) ||
     typeof hero.media.label !== "string" ||
-    (hero.media.detail !== undefined && typeof hero.media.detail !== "string")
+    (hero.media.detail !== undefined && typeof hero.media.detail !== "string") ||
+    (hero.image !== undefined &&
+      hero.image !== null &&
+      !parseStoredHeroImage(hero.image))
   ) {
     return false;
   }

@@ -22,6 +22,10 @@ export async function saveHeroSectionAction(
     note: formData.get("note"),
     mediaLabel: formData.get("mediaLabel"),
     mediaDetail: formData.get("mediaDetail"),
+    imagePath: formData.get("imagePath"),
+    imagePublicUrl: formData.get("imagePublicUrl"),
+    imageAlt: formData.get("imageAlt"),
+    removeImage: formData.get("removeImage") === "true",
   });
 
   if (result.ok) {

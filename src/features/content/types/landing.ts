@@ -42,6 +42,7 @@ export interface HeroContent {
   secondaryCta: CtaLink;
   note: string;
   media: MediaPlaceholderContent;
+  image?: ActivityImage | null;
 }
 
 export interface ActivitiesContent {

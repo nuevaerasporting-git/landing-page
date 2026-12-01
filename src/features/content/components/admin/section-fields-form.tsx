@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 export interface SectionFormField {
   name: string;
   label: string;
@@ -17,6 +19,7 @@ interface Props {
   disabled: boolean;
   submitLabel: string;
   onSave: (formData: FormData) => void;
+  children?: ReactNode;
 }
 
 const INPUT = "mt-2 w-full rounded-md border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60";
@@ -37,7 +40,7 @@ function Field({ field, disabled }: { field: SectionFormField; disabled: boolean
   );
 }
 
-export function SectionFieldsForm({ title, description, groups, disabled, submitLabel, onSave }: Props) {
+export function SectionFieldsForm({ title, description, groups, disabled, submitLabel, onSave, children }: Props) {
   return (
     <section aria-labelledby="section-fields-title" className="rounded-lg border border-line bg-white p-5 sm:p-6">
       <h2 id="section-fields-title" className="text-xl font-extrabold tracking-tight">{title}</h2>
@@ -49,6 +52,7 @@ export function SectionFieldsForm({ title, description, groups, disabled, submit
             {group.fields.map((field) => <Field key={field.name} field={field} disabled={disabled} />)}
           </fieldset>
         ))}
+        {children}
         <button type="submit" disabled={disabled} aria-busy={disabled} className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand px-5 text-sm font-semibold text-white transition-colors hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-60">
           {disabled ? "Guardando…" : submitLabel}
         </button>

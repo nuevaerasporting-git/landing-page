@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { HeroContent } from "@/features/content/types/landing";
 import { ButtonLink } from "@/shared/ui/button-link";
 import { Container } from "@/shared/ui/container";
@@ -56,12 +57,25 @@ export function HeroSection({ content }: HeroSectionProps) {
             aria-hidden="true"
             className="absolute inset-0 translate-x-3 translate-y-3 rounded-lg border-2 border-brand"
           />
-          <MediaPlaceholder
-            tone="dark"
-            label={content.media.label}
-            detail={content.media.detail}
-            className="relative aspect-[4/3] sm:aspect-[16/9] lg:aspect-[5/4]"
-          />
+          {content.image ? (
+            <div className="relative aspect-[4/3] overflow-hidden rounded-lg sm:aspect-[16/9] lg:aspect-[5/4]">
+              <Image
+                src={content.image.publicUrl}
+                alt={content.image.alt || content.media.label}
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+              />
+            </div>
+          ) : (
+            <MediaPlaceholder
+              tone="dark"
+              label={content.media.label}
+              detail={content.media.detail}
+              className="relative aspect-[4/3] sm:aspect-[16/9] lg:aspect-[5/4]"
+            />
+          )}
         </div>
       </Container>
     </section>

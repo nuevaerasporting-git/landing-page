@@ -11,6 +11,7 @@ import type {
 } from "@/features/content/types/landing";
 import type { StoredActivityCard } from "@/features/content/types/activities";
 import type { Sections } from "@/features/content/types/site-configuration";
+import { parseStoredHeroImage } from "@/features/content/utils/validate-hero";
 
 export interface MappedSiteContent {
   hero: HeroContent;
@@ -56,6 +57,7 @@ function mapHero(hero: Sections["hero"]): HeroContent {
     secondaryCta: { href: hero.secondaryCta.href, label: hero.secondaryCta.label },
     note: hero.note,
     media: { label: hero.media.label, detail: hero.media.detail },
+    image: parseStoredHeroImage(hero.image),
   };
 }
 
